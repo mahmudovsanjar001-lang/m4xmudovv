@@ -8,6 +8,7 @@ from pathlib import Path
 MAX_ENTRIES = 500
 MAX_UNCOMPRESSED = 200 * 1024 * 1024
 FORBIDDEN = {".exe", ".dll", ".bat", ".cmd", ".ps1", ".com", ".scr", ".msi"}
+RMSKIN_BLOCKED = FORBIDDEN | {".ocx", ".cpl", ".vbs", ".js", ".jse", ".wsf", ".wsh", ".lua", ".py"}
 
 
 def validate(path: Path) -> bool:
@@ -49,6 +50,29 @@ def make_zip(root: Path, name: str, entries: dict[str, bytes]) -> Path:
     return path
 
 
+def validate_rmskin(path: Path) -> tuple[bool, set[str]]:
+    if path.stat().st_size > 50 * 1024 * 1024:
+        return False, set()
+    with zipfile.ZipFile(path) as archive:
+        entries = archive.infolist()
+        if len(entries) > MAX_ENTRIES or sum(max(0, item.file_size) for item in entries) > MAX_UNCOMPRESSED:
+            return False, set()
+        seen = set()
+        blocked = set()
+        ini_files = set()
+        for item in entries:
+            name = item.filename.replace("\\", "/")
+            if name.lower() in seen or name.startswith("/") or ".." in name.split("/"):
+                return False, set()
+            seen.add(name.lower())
+            suffix = Path(name).suffix.lower()
+            if suffix in RMSKIN_BLOCKED:
+                blocked.add(name)
+            elif suffix == ".ini" and name.lower() != "package.ini":
+                ini_files.add(name)
+        return bool(ini_files), blocked
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -72,13 +96,35 @@ def main() -> None:
         invalid_manifest = make_zip(root, "invalid_manifest.zip", {"manifest.json": b"{}", "index.html": b"ok"})
         assert not validate(invalid_manifest), "invalid manifest accepted"
 
+        rmskin = make_zip(root, "sample.rmskin", {
+            "Skins/Example/Example.ini": b"[Rainmeter]\nUpdate=1000\n[MeterText]\nMeter=String",
+            "Skins/Example/@Resources/icon.png": b"png",
+            "Plugins/Example.dll": b"native plugin",
+        })
+        valid_rmskin, blocked = validate_rmskin(rmskin)
+        assert valid_rmskin and "Plugins/Example.dll" in blocked, "valid RMSKIN was not safely classified"
+
+        no_skin = make_zip(root, "no_skin.rmskin", {"package.ini": b"[rmskin]", "image.png": b"asset"})
+        assert not validate_rmskin(no_skin)[0], "RMSKIN without INI accepted"
+
+        rmskin_traversal = make_zip(root, "rmskin_traversal.rmskin", {"Skins/Safe.ini": b"[Rainmeter]", "../escape.dll": b"bad"})
+        assert not validate_rmskin(rmskin_traversal)[0], "RMSKIN traversal accepted"
+
     source = Path("src/m4xmudovv")
     catalog = (source / "Services/WidgetCatalogService.cs").read_text()
     window = (source / "Services/WidgetWindow.cs").read_text()
     manager = (source / "Services/WidgetManager.cs").read_text()
     assert "MaxUncompressedBytes" in catalog
+    assert "ImportRainmeterSkin" in catalog and "RainmeterBlockedExtensions" in catalog
+    assert "BuildRainmeterWidgetHtml" in catalog and "Meter type '" in catalog
+    assert "Meter=Image" in catalog or "Image" in catalog
+    assert "Native Rainmeter code was not executed" in catalog
     assert "NavigationStarting" in window and "IsAllowedLocalUri" in window
     assert "ConfigureGamingMode" in manager and "HideRequested" in manager
+    project = (source / "m4xmudovv.csproj").read_text()
+    installer = Path("installer/m4xmudovv.iss").read_text()
+    assert '<Version>3.3.1</Version>' in project
+    assert '#define AppVersion "3.3.1"' in installer
     print("Widget security and lifecycle regression tests: PASS")
 
 

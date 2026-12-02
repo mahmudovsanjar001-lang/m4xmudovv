@@ -12,7 +12,8 @@ public enum WidgetKind
     Calendar,
     SystemMonitor,
     MusicPlayer,
-    Html
+    Html,
+    RainmeterSkin
 }
 
 public sealed class WidgetDefinition
@@ -26,9 +27,10 @@ public sealed class WidgetDefinition
     public bool BuiltIn { get; init; }
     public string? PackageDirectory { get; init; }
     public string? EntryPoint { get; init; }
+    public string? SourceFormat { get; init; }
     public int DefaultWidth { get; init; } = 280;
     public int DefaultHeight { get; init; } = 160;
-    [JsonIgnore] public string StatusText => BuiltIn ? "Built-in" : "Imported ZIP";
+    [JsonIgnore] public string StatusText => BuiltIn ? "Built-in" : Kind == WidgetKind.RainmeterSkin ? "Converted Rainmeter widget" : "Imported ZIP";
 }
 
 public sealed class WidgetInstanceState

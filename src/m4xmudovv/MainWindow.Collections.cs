@@ -107,9 +107,9 @@ public partial class MainWindow
 
     private void ImportWidget_OnClick(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Import widget package", Filter = "Widget package (*.zip)|*.zip" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Import widget package", Filter = "Widget packages (*.zip;*.rmskin)|*.zip;*.rmskin|HTML widget package (*.zip)|*.zip|Rainmeter skin (*.rmskin)|*.rmskin" };
         if (dialog.ShowDialog(this) != true) return;
-        var result = _widgetCatalog.ImportZip(dialog.FileName);
+        var result = _widgetCatalog.ImportPackage(dialog.FileName);
         if (result.Definition is null)
         {
             MessageBox.Show(this, result.Message, "Widget import failed", MessageBoxButton.OK, MessageBoxImage.Warning);

@@ -82,7 +82,7 @@ internal sealed class WidgetWindow : Window
 
     private async Task LoadContentAsync()
     {
-        if (_definition.Kind != WidgetKind.Html || string.IsNullOrWhiteSpace(_definition.PackageDirectory)) return;
+        if (_definition.Kind is not (WidgetKind.Html or WidgetKind.RainmeterSkin) || string.IsNullOrWhiteSpace(_definition.PackageDirectory)) return;
         try
         {
             var web = new WebView2 { IsHitTestVisible = true };
