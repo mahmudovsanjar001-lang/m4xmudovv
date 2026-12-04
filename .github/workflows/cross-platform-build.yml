@@ -1,0 +1,42 @@
+name: Cross-platform build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: "8.0.x"
+
+jobs:
+  linux-build:
+    name: Linux build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Show SDK version
+        run: dotnet --version
+
+      - name: Run Widgets regression tests
+        run: python3 tests/widgets_review_tests.py
+
+      - name: Build
+        run: dotnet build src/m4xmudovv/m4xmudovv.csproj -c Release
+
+      - name: Publish self-contained Windows app
+        run: ./build-installer.sh --publish-only
+
+      - name: Verify publish output
+        run: |
+          test -f publish/m4xmudovv.exe
+          ls -lh publish/m4xmudovv.exe

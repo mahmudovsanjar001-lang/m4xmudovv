@@ -23,7 +23,7 @@ A clean Windows 10/11 x64 WPF live wallpaper application, built from scratch wit
 
 The installer is built as a **self-contained Windows x64** application, so users do not need to install .NET or another runtime separately. The full GitHub release installer includes the bundled video wallpapers; the large media files are downloaded by GitHub Actions during the Windows build rather than committed to the source repository.
 
-On Windows, run `build-installer.bat` after installing the .NET 8 SDK and Inno Setup 6. The installer uses app-branded dark wizard artwork and is written to `dist\m4xmudovv-Setup.exe`. If the source tree does not contain the optional `Wallpapers` folder, the local build produces a runtime-only installer; the GitHub Actions release is the full build with videos.
+On Windows, run `build-installer.bat` after installing the .NET 8 SDK and Inno Setup 6. On Linux, macOS, Windows Git Bash or WSL, run `./build-installer.sh`; it publishes the same output and builds the installer when Inno Setup's `ISCC` is available (natively or through Wine), otherwise it finishes successfully after publishing. The installer uses app-branded dark wizard artwork and is written to `dist/m4xmudovv-Setup.exe`. If the source tree does not contain the optional `Wallpapers` folder, the local build produces a runtime-only installer; the GitHub Actions release is the full build with videos.
 
 The application also repairs old saved bundled paths after reinstalling or moving the app. For example, an old `D:\Video\package\publish\Wallpapers\Videos\v321.mp4` entry is remapped to the current installation's `Wallpapers\Videos\v321.mp4` when that file exists.
 
@@ -60,7 +60,40 @@ The import service also preserves the manually added `System`, `System.IO`, and 
 - **Services:** Import classification, JSON library persistence, thumbnail generation/cache, and an `IWallpaperHost` boundary.
 - **Assets:** The supplied m4xmudovv logo is copied into `src/m4xmudovv/Assets` and used as the visual identity.
 
-## Build and test on Windows
+## Build (any OS)
+
+The application itself runs only on **Windows 10/11 x64** (WPF + Win32). The source and the self-contained Windows publish output can be built on Windows, Linux and macOS with the .NET 8 SDK. `global.json` pins SDK 8.0.100 with `rollForward: latestMajor`, so newer SDKs are accepted too. The Inno Setup installer can only be produced where the `ISCC` compiler is available, either natively or through Wine.
+
+Windows (Command Prompt or PowerShell) — publish and build the installer:
+
+```bat
+build-installer.bat
+```
+
+Linux / macOS / Windows Git Bash or WSL — publish and, when `ISCC` (or Wine + `ISCC.exe`) is available, build the installer:
+
+```bash
+./build-installer.sh               # publish, then build the installer if possible
+./build-installer.sh --publish-only
+./build-installer.sh --clean
+```
+
+Both scripts write the self-contained app to `publish/`. If `build-installer.sh` cannot find `ISCC`, it keeps the publish output, prints a warning and exits successfully; install Inno Setup 6 from https://jrsoftware.org/isdl.php to produce `dist/m4xmudovv-Setup.exe`. Linux and macOS can run a Windows `ISCC.exe` through Wine.
+
+The cross-platform `Makefile` wraps the common commands:
+
+```bash
+make            # same as make help
+make test       # python3 tests/widgets_review_tests.py
+make build      # dotnet build -c Release
+make publish    # dotnet publish to publish/
+make installer  # ./build-installer.sh
+make clean      # dotnet clean + remove publish/ and dist/
+```
+
+CI compiles and publishes on Ubuntu (`.github/workflows/cross-platform-build.yml`) to prove the build pipeline is cross-platform, while the tagged release installer is built on Windows. Runtime checks still require a real Windows desktop.
+
+### Build and test on Windows
 
 Open `m4xmudovv.sln` in Visual Studio 2022, select `Debug | x64`, and run **Rebuild Solution**. Then verify:
 
