@@ -1,0 +1,65 @@
+name: Linux build
+
+on:
+  push:
+    paths:
+      - "src/m4xmudovv.Core/**"
+      - "src/m4xmudovv.Linux/**"
+      - "packaging/**"
+      - "tests/**"
+      - ".github/workflows/linux-build.yml"
+  pull_request:
+    paths:
+      - "src/m4xmudovv.Core/**"
+      - "src/m4xmudovv.Linux/**"
+      - "packaging/**"
+      - "tests/**"
+      - ".github/workflows/linux-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: "8.0.x"
+
+jobs:
+  linux-build:
+    name: Build and publish Linux shell
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Run Widgets regression tests
+        run: python3 tests/widgets_review_tests.py
+
+      - name: Run Linux shell structure tests
+        run: python3 tests/linux_shell_tests.py
+
+      - name: Build shared core
+        run: dotnet build src/m4xmudovv.Core/m4xmudovv.Core.csproj -c Release
+
+      - name: Build Linux shell
+        run: dotnet build src/m4xmudovv.Linux/m4xmudovv.Linux.csproj -c Release
+
+      - name: Publish self-contained Linux x64 build
+        run: dotnet publish src/m4xmudovv.Linux/m4xmudovv.Linux.csproj -c Release -r linux-x64 --self-contained true -o publish-linux
+
+      - name: Verify publish output
+        run: |
+          test -x publish-linux/m4xmudovv.Linux
+          ls -lh publish-linux/m4xmudovv.Linux
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: m4xmudovv-linux-x64
+          path: publish-linux
+          if-no-files-found: error
+          retention-days: 7

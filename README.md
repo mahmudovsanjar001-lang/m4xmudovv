@@ -1,6 +1,6 @@
 # m4xmudovv
 
-A clean Windows 10/11 x64 WPF live wallpaper application, built from scratch without Lively Wallpaper source code.
+A clean Windows 10/11 x64 WPF live wallpaper application with a separate Linux desktop shell built on Avalonia and the shared `m4xmudovv.Core`, built from scratch without Lively Wallpaper source code.
 
 ## v3.0 update
 
@@ -136,6 +136,57 @@ What "success" means now:
 - **Video:** reported only after the video opened, the window is attached to the desktop layer, visible, has the monitor's size, and the playback clock advanced. Whether the video is actually *visible behind the icons* can only be confirmed by looking at the desktop.
 
 If Set as Wallpaper fails, send the log file; the `Shell:` and `attached via` lines identify the failing step.
+
+## Linux (Avalonia shell)
+
+`src/m4xmudovv.Linux` is a separate Linux desktop shell built with Avalonia 11 on .NET 8. It shares models, storage, import and settings code with the Windows app through `src/m4xmudovv.Core`; it does not use WPF, Win32 or the Windows wallpaper host. This is an early Linux shell, not a feature-equivalent port.
+
+### Build and run
+
+```bash
+dotnet build src/m4xmudovv.Linux/m4xmudovv.Linux.csproj -c Release
+dotnet run --project src/m4xmudovv.Linux
+```
+
+The Makefile wrappers are equivalent:
+
+```bash
+make linux-build    # dotnet build -c Release
+make linux-run      # run from source
+make linux-publish  # self-contained linux-x64 build in publish-linux/
+```
+
+### Install (per user, no sudo)
+
+```bash
+./packaging/linux/install.sh
+```
+
+The script publishes a self-contained `linux-x64` build and installs:
+
+- application files to `$HOME/.local/opt/m4xmudovv` (override with `M4XMUDOVV_HOME`)
+- launcher to `${XDG_BIN_HOME:-$HOME/.local/bin}/m4xmudovv`
+- desktop entry to `${XDG_DATA_HOME:-$HOME/.local/share}/applications/m4xmudovv.desktop`
+- icon to `${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps/m4xmudovv.png`
+
+Your library, settings, logs and thumbnails live in `${XDG_DATA_HOME:-$HOME/.local/share}/m4xmudovv`, separately from the program files. It refreshes the desktop and icon caches only when `update-desktop-database` / `gtk-update-icon-cache` are present. Use `--publish-only` to write the self-contained build to `publish-linux/` for inspection, or `--uninstall` to remove the program, launcher, desktop entry and icon. Uninstall keeps your library, settings, logs and thumbnails. If `~/.local/bin` is not in `PATH`, add it to launch `m4xmudovv` from a terminal.
+
+### Supported desktops and limitations
+
+The Avalonia UI runs on X11 and Wayland desktops, but Linux has no single wallpaper API. Wallpaper application is compositor-specific and depends on helpers available on `PATH`:
+
+- **GNOME:** static images via `gsettings`. Video needs a GNOME live-wallpaper extension.
+- **KDE Plasma:** static images via `plasma-apply-wallpaperimage`. Video needs a plugin such as Smart Video Wallpaper.
+- **Hyprland:** static images via `hyprctl`/`hyprpaper`, video via `mpvpaper`.
+- **sway / wlroots:** static images via `swww`, video via `mpvpaper`.
+- **Plain X11:** static images via `feh` or `nitrogen`, video via `xwinwrap` + `mpv`.
+- **HTML wallpapers:** not supported in the first Linux release.
+- **Windows-only features:** Rainmeter widgets, lock-screen integration, the Windows installer and the WPF/Win32 desktop host are not part of the Linux shell.
+- The Linux wallpaper host reports its capabilities at runtime and names the missing helper when a type is unsupported, instead of pretending it was applied.
+
+CI (`.github/workflows/linux-build.yml`) builds and publishes the Linux shell on Ubuntu and uploads the `m4xmudovv-linux-x64` artifact.
+
+No full parity with the Windows app is claimed.
 
 ## Settings
 

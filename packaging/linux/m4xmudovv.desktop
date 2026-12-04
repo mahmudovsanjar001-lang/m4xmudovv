@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=m4xmudovv
+GenericName=Live Wallpaper
+Comment=Manage and apply live wallpapers on your desktop
+Exec=m4xmudovv
+Icon=m4xmudovv
+Terminal=false
+Categories=Utility;Graphics;
+Keywords=wallpaper;live;video;desktop;background;
+StartupNotify=true
+# Avalonia reports the managed assembly name as the X11 WM_CLASS. Verify with
+# `xprop WM_CLASS` (X11) or your compositor's toplevel inspector if a dock
+# shows a second, unnamed icon, and adjust this value if it differs.
+StartupWMClass=m4xmudovv.Linux

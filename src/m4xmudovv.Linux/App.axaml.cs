@@ -1,0 +1,105 @@
+using System;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using m4xmudovv.Linux.Services;
+using m4xmudovv.Linux.ViewModels;
+using m4xmudovv.Linux.Views;
+using m4xmudovv.Services;
+
+namespace m4xmudovv.Linux;
+
+public partial class App : Application
+{
+    private TrayIcon? _tray;
+    private bool _quitting;
+
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var settingsService = new LinuxSettingsService();
+            var libraryStore = new WallpaperLibraryStore();
+            var wallpaperHost = new LinuxWallpaperHost();
+
+            var viewModel = new MainViewModel(settingsService, libraryStore, wallpaperHost);
+            var window = new MainWindow { DataContext = viewModel };
+            desktop.MainWindow = window;
+
+            CreateTrayIcon(desktop, window);
+
+            // A second launch asks this instance to surface its window instead of starting another copy.
+            Program.Instance?.ListenForSignal(() => Dispatcher.UIThread.Post(() => ShowWindow(window)));
+
+            // With a working tray icon, closing the window keeps the wallpaper running; Quit is in the tray menu.
+            if (_tray is not null)
+            {
+                desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                window.Closing += (_, e) =>
+                {
+                    if (_quitting) return;
+                    e.Cancel = true;
+                    window.Hide();
+                };
+            }
+
+            // Save pending settings when the user quits, so a slider change is never lost.
+            desktop.ShutdownRequested += (_, _) =>
+            {
+                wallpaperHost.Shutdown();
+                settingsService.Flush();
+                _tray?.Dispose();
+                _tray = null;
+            };
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private void CreateTrayIcon(IClassicDesktopStyleApplicationLifetime desktop, Window window)
+    {
+        try
+        {
+            _tray = new TrayIcon
+            {
+                Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://m4xmudovv.Linux/Assets/m4xmudovv-logo.png"))),
+                ToolTipText = "m4xmudovv",
+                IsVisible = true
+            };
+
+            var menu = new NativeMenu();
+            var open = new NativeMenuItem("Open m4xmudovv");
+            open.Click += (_, _) => ShowWindow(window);
+            var quit = new NativeMenuItem("Quit");
+            quit.Click += (_, _) =>
+            {
+                _quitting = true;
+                desktop.Shutdown();
+            };
+
+            menu.Items.Add(open);
+            menu.Items.Add(new NativeMenuItemSeparator());
+            menu.Items.Add(quit);
+            _tray.Menu = menu;
+            _tray.Clicked += (_, _) => ShowWindow(window);
+        }
+        catch (Exception ex)
+        {
+            // Some desktops do not provide a status-notifier host. The app still works without a tray icon.
+            AppLog.Warn("Could not create the tray icon on this desktop.", ex);
+        }
+    }
+
+    private static void ShowWindow(Window window)
+    {
+        window.Show();
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Activate();
+    }
+}

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Linux desktop shell. Uses the shared platform-neutral core; all desktop integration lives in Services/Platform. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>m4xmudovv.Linux</AssemblyName>
+    <RootNamespace>m4xmudovv.Linux</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <Version>3.3.2</Version>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\m4xmudovv.Core\m4xmudovv.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reuse the existing brand asset instead of duplicating it in the repository. -->
+    <AvaloniaResource Include="..\m4xmudovv\Assets\m4xmudovv-logo.png" Link="Assets\m4xmudovv-logo.png" />
+  </ItemGroup>
+</Project>

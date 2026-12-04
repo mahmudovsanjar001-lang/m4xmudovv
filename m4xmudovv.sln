@@ -9,6 +9,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "m4xmudovv.Core", "src\m4xmudovv.Core\m4xmudovv.Core.csproj", "{24192465-26BE-4FDA-9FC3-02928EB2583C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "m4xmudovv.Linux", "src\m4xmudovv.Linux\m4xmudovv.Linux.csproj", "{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -43,11 +45,24 @@ Global
 		{24192465-26BE-4FDA-9FC3-02928EB2583C}.Release|Any CPU.Build.0 = Release|Any CPU
 		{24192465-26BE-4FDA-9FC3-02928EB2583C}.Release|x86.ActiveCfg = Release|Any CPU
 		{24192465-26BE-4FDA-9FC3-02928EB2583C}.Release|x86.Build.0 = Release|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Debug|x64.Build.0 = Debug|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Debug|x86.Build.0 = Debug|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Release|x64.ActiveCfg = Release|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Release|x64.Build.0 = Release|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Release|x86.ActiveCfg = Release|Any CPU
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{24192465-26BE-4FDA-9FC3-02928EB2583C} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{4A6FEA67-1C2F-48D4-A808-C1E97B1AA5BA} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

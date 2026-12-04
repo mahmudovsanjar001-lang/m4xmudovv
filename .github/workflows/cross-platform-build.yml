@@ -30,6 +30,9 @@ jobs:
       - name: Run Widgets regression tests
         run: python3 tests/widgets_review_tests.py
 
+      - name: Run Linux shell structure tests
+        run: python3 tests/linux_shell_tests.py
+
       - name: Build
         run: dotnet build src/m4xmudovv/m4xmudovv.csproj -c Release
 
