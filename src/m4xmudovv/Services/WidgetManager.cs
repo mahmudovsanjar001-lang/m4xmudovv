@@ -20,7 +20,11 @@ internal sealed class WidgetManager : IDisposable
     public WidgetManager(AppSettings settings, SettingsService settingsService, WidgetCatalogService catalog)
     {
         _settings = settings; _settingsService = settingsService; _catalog = catalog;
-        foreach (var definition in catalog.BuiltIns.Concat(catalog.DiscoverImported())) _definitions[definition.Id] = definition;
+        foreach (var definition in catalog.DiscoverImported()) _definitions[definition.Id] = definition;
+        // The Widgets page is Rainmeter-only now. Do not restore states from the removed
+        // built-in/HTML/ZIP implementations, but keep valid RMSKIN placement settings.
+        _settings.WidgetStates.RemoveAll(state => state.WidgetId.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase));
+        _settings.WidgetStates.RemoveAll(state => !_definitions.ContainsKey(state.WidgetId));
         _fullscreenTimer.Tick += (_, _) => UpdateFullscreenState();
     }
 

@@ -4,39 +4,56 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        FontFamily="Segoe UI" Foreground="{DynamicResource PrimaryBrush}" Title="m4xmudovv" Width="1440" Height="900" MinWidth="1120" MinHeight="680"
+        FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource PrimaryBrush}" Title="m4xmudovv" Width="1440" Height="900" MinWidth="1120" MinHeight="680"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" SizeChanged="Window_OnResponsiveSizeChanged"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="CanResize" Background="Transparent">
     <Window.Resources>
+        <!-- Toggled by MainWindow.Responsive.cs: Collapsed when the sidebar is in its icon-only compact mode. -->
+        <Visibility x:Key="NavLabelVisibility">Visible</Visibility>
+
         <DataTemplate x:Key="WallpaperCardTemplate">
-            <Border Width="228" Height="176" Margin="0,0,12,12" Background="{DynamicResource Bg_111318}" BorderThickness="1" CornerRadius="10"
+            <Border Width="232" Height="184" Margin="0,0,14,14" BorderThickness="1" CornerRadius="14"
                     MouseLeftButtonUp="WallpaperCard_OnMouseLeftButtonUp" MouseEnter="WallpaperCard_OnMouseEnter" MouseLeave="WallpaperCard_OnMouseLeave">
                 <Border.Style>
                     <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="{DynamicResource Bd_22262E}" />
+                        <Setter Property="Background" Value="{DynamicResource SurfaceCardBrush}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
                         <Style.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Bd_3E4655}" /></Trigger>
-                            <DataTrigger Binding="{Binding IsActive}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Bd_C9CED8}" /></DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentLineBrush}" /></DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="128" />
+                        <RowDefinition Height="132" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0">
-                        <Border CornerRadius="9,9,0,0" Background="{DynamicResource Bg_090A0D}" />
-                        <Border CornerRadius="9,9,0,0">
+                        <Border CornerRadius="13,13,0,0" Background="{DynamicResource Bg_090A0D}" />
+                        <Border CornerRadius="13,13,0,0">
                             <Border.Background>
                                 <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
                             </Border.Background>
                         </Border>
-                        <Border CornerRadius="9,9,0,0" Background="{DynamicResource Bg_151A23}" Visibility="{Binding Thumbnail, Converter={StaticResource NullToVisibilityConverter}}" />
+                        <Border CornerRadius="13,13,0,0" Background="{DynamicResource Bg_151A23}" Visibility="{Binding Thumbnail, Converter={StaticResource NullToVisibilityConverter}}" />
                         <TextBlock Text="{Binding TypeLabel}" Visibility="{Binding Thumbnail, Converter={StaticResource NullToVisibilityConverter}}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fg_9AA3B2}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <Grid x:Name="VideoHost" IsHitTestVisible="False" />
+                        <!-- Bottom scrim keeps the badges readable on bright thumbnails and over the hover video. -->
+                        <Border Height="60" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#00000000" Offset="0" />
+                                    <GradientStop Color="#99000000" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" IsHitTestVisible="False">
-                            <Border Width="28" Height="28" CornerRadius="14" Background="#A6000000" BorderBrush="#B3FFFFFF" BorderThickness="1" Margin="0,0,8,0">
+                            <Border Width="26" Height="26" CornerRadius="13" Background="#8C000000" BorderBrush="#33FFFFFF" BorderThickness="1" Margin="0,0,8,0">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -45,19 +62,31 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0" />
+                                <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0" />
                             </Border>
-                            <Border Background="#A6000000" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding TypeLabel}" FontSize="11" Foreground="#F5F7FA" />
+                            <Border Background="#8C000000" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="8" Padding="8,3" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TypeLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="#F5F7FA" />
                             </Border>
                         </StackPanel>
+                        <!-- Shown on the wallpaper that is currently applied. -->
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Padding="8,3" CornerRadius="8" Background="#F5F7FA" IsHitTestVisible="False">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="Active" FontSize="10.5" FontWeight="SemiBold" Foreground="#0B0C0F" />
+                        </Border>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="12,0,10,0">
+                    <Grid Grid.Row="1" Margin="14,0,8,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="{Binding Title}" ToolTip="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Style="{StaticResource CardMenuButton}" Content="&#x22EE;" AutomationProperties.Name="More actions" Click="CardMenu_OnClick" />
                     </Grid>
                 </Grid>
@@ -65,41 +94,53 @@
         </DataTemplate>
 
         <DataTemplate x:Key="PlaylistCardTemplate">
-            <Border Width="228" Height="176" Margin="0,0,12,12" Background="{DynamicResource Bg_111318}" BorderThickness="1" CornerRadius="10"
+            <Border Width="232" Height="184" Margin="0,0,14,14" BorderThickness="1" CornerRadius="14"
                     MouseLeftButtonUp="PlaylistCard_OnMouseLeftButtonUp">
                 <Border.Style>
                     <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="{DynamicResource Bd_22262E}" />
+                        <Setter Property="Background" Value="{DynamicResource SurfaceCardBrush}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
                         <Style.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Bd_3E4655}" /></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+                            </Trigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="128" />
+                        <RowDefinition Height="132" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0">
-                        <Border CornerRadius="9,9,0,0" Background="{DynamicResource Bg_090A0D}" />
-                        <Border CornerRadius="9,9,0,0">
+                        <Border CornerRadius="13,13,0,0" Background="{DynamicResource Bg_090A0D}" />
+                        <Border CornerRadius="13,13,0,0">
                             <Border.Background>
                                 <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
                             </Border.Background>
                         </Border>
-                        <Border CornerRadius="9,9,0,0" Background="{DynamicResource Bg_151A23}" Visibility="{Binding Cover, Converter={StaticResource NullToVisibilityConverter}}" />
+                        <Border CornerRadius="13,13,0,0" Background="{DynamicResource Bg_151A23}" Visibility="{Binding Cover, Converter={StaticResource NullToVisibilityConverter}}" />
                         <TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="32" Foreground="{DynamicResource Fg_9AA3B2}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Visibility="{Binding Cover, Converter={StaticResource NullToVisibilityConverter}}" />
-                        <Border Background="#A6000000" CornerRadius="6" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" IsHitTestVisible="False">
-                            <TextBlock Text="{Binding CountText}" FontSize="11" Foreground="#F5F7FA" />
+                        <Border Height="60" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#00000000" Offset="0" />
+                                    <GradientStop Color="#99000000" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border Background="#8C000000" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="8" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" IsHitTestVisible="False">
+                            <TextBlock Text="{Binding CountText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#F5F7FA" />
                         </Border>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="12,0,10,0">
+                    <Grid Grid.Row="1" Margin="14,0,8,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Style="{StaticResource CardMenuButton}" Content="&#x22EE;" AutomationProperties.Name="Playlist actions" Click="PlaylistMenu_OnClick" />
                     </Grid>
                 </Grid>
@@ -109,9 +150,9 @@
     <Border x:Name="WindowSurface" BorderThickness="0" CornerRadius="14" Background="{DynamicResource CanvasBrush}">
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="210" />
+                <ColumnDefinition x:Name="SidebarColumn" Width="236" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="380" />
+                <ColumnDefinition x:Name="DetailsColumn" Width="388" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="44" />
@@ -119,56 +160,67 @@
             </Grid.RowDefinitions>
 
             <!-- Sidebar -->
-            <Border Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource Bg_0E0F13}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0" CornerRadius="14,0,0,14">
-                <Grid Margin="14,0,14,22">
+            <Border Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource SurfaceSidebarBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0" CornerRadius="14,0,0,14">
+                <Grid Margin="12,0,12,18">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Border Grid.Row="0" Background="Transparent" Padding="12,52,0,34" MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
-                        <TextBlock Text="M4XMUDOVV" FontSize="20" FontWeight="Bold" />
+                    <!-- Brand: app icon tile + wordmark (wordmark hides in compact mode). Also a drag handle for the window. -->
+                    <Border Grid.Row="0" Background="Transparent" Padding="6,48,0,26" MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="38" Height="38" CornerRadius="11" ClipToBounds="True" Background="#000000" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1">
+                                <Image Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.Source>
+                                        <BitmapImage UriSource="/Assets/m4xmudovv-logo.png" DecodePixelWidth="96" />
+                                    </Image.Source>
+                                </Image>
+                            </Border>
+                            <TextBlock Text="M4XMUDOVV" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="Bold" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
+                        </StackPanel>
                     </Border>
                     <StackPanel Grid.Row="1">
-                        <Button x:Name="NavWallpapersButton" Style="{StaticResource NavButton}" Tag="Active" Height="42" Margin="0,0,0,6" Click="NavWallpapers_OnClick">
+                        <TextBlock Style="{StaticResource SectionCaption}" Text="LIBRARY" Margin="14,0,0,8" Visibility="{DynamicResource NavLabelVisibility}" />
+                        <Button x:Name="NavWallpapersButton" Style="{StaticResource NavButton}" Tag="Active" Height="42" Margin="0,0,0,4" ToolTip="Wallpapers" Click="NavWallpapers_OnClick">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="30" VerticalAlignment="Center" />
-                                <TextBlock Text="Wallpapers" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock Text="Wallpapers" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="NavFavoritesButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,6" Click="NavFavorites_OnClick">
+                        <Button x:Name="NavFavoritesButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,4" ToolTip="Favorites" Click="NavFavorites_OnClick">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xEB51;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="30" VerticalAlignment="Center" />
-                                <TextBlock Text="Favorites" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock Text="&#xEB51;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock Text="Favorites" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="NavPlaylistsButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,6" Click="NavPlaylists_OnClick">
+                        <Button x:Name="NavPlaylistsButton" Style="{StaticResource NavButton}" Height="42" ToolTip="Playlists" Click="NavPlaylists_OnClick">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="30" VerticalAlignment="Center" />
-                                <TextBlock Text="Playlists" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock Text="Playlists" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
+                            </StackPanel>
+                        </Button>
+                        <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,14,8,12" />
+                        <TextBlock Style="{StaticResource SectionCaption}" Text="DESKTOP" Margin="14,0,0,8" Visibility="{DynamicResource NavLabelVisibility}" />
+                        <Button x:Name="NavWidgetsButton" Style="{StaticResource NavButton}" Height="42" ToolTip="Widgets" Click="NavWidgets_OnClick">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock Text="Widgets" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
                     <StackPanel Grid.Row="2">
-                        <Button x:Name="NavWidgetsButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,6" Click="NavWidgets_OnClick">
+                        <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,0,8,12" />
+                        <Button x:Name="NavSettingsButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,4" ToolTip="Settings" Click="NavSettings_OnClick">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="30" VerticalAlignment="Center" />
-                                <TextBlock Text="Widgets" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock Text="Settings" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
-                    </StackPanel>
-                    <StackPanel Grid.Row="3">
-                        <Button x:Name="NavSettingsButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,6" Click="NavSettings_OnClick">
+                        <Button x:Name="NavAboutButton" Style="{StaticResource NavButton}" Height="42" ToolTip="About" Click="NavAbout_OnClick">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="30" VerticalAlignment="Center" />
-                                <TextBlock Text="Settings" FontSize="14" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavAboutButton" Style="{StaticResource NavButton}" Height="42" Click="NavAbout_OnClick">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="30" VerticalAlignment="Center" />
-                                <TextBlock Text="About" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock Text="About" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -186,40 +238,47 @@
             </Grid>
 
             <!-- Library -->
-            <Grid x:Name="LibraryPage" Grid.Row="1" Grid.Column="1" Margin="22,8,10,14">
+            <Grid x:Name="LibraryPage" Grid.Row="1" Grid.Column="1" Margin="24,8,12,14">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="48" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="44" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="20" />
                 </Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Background="{DynamicResource Bg_121418}" BorderBrush="{DynamicResource Bd_23262E}" BorderThickness="1" CornerRadius="10">
-                    <Grid>
-                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                        <TextBox x:Name="SearchBox" Background="Transparent" BorderThickness="0" FontSize="14" VerticalContentAlignment="Center" Margin="48,0,12,0" TextChanged="SearchBox_OnTextChanged" />
-                        <TextBlock Text="Search wallpapers…" FontSize="14" Foreground="{DynamicResource Fg_7D8796}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="52,0,12,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
-                </Border>
+                <!-- Search + category filter share one row (segmented control on the right). -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource InputFrame}">
+                        <Grid>
+                            <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                            <TextBox x:Name="SearchBox" Background="Transparent" BorderThickness="0" FontSize="14" VerticalContentAlignment="Center" Margin="46,0,12,0" TextChanged="SearchBox_OnTextChanged" />
+                            <TextBlock Text="Search wallpapers…" FontSize="14" Foreground="{DynamicResource Fg_7D8796}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="50,0,12,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="1" Margin="12,0,0,0" Padding="3" Style="{StaticResource InsetGroup}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="CategoryAllButton" Style="{StaticResource ChipButton}" Tag="Active" Content="All" Click="Category_OnClick" />
+                            <Button x:Name="CategoryImagesButton" Style="{StaticResource ChipButton}" Content="Images" Click="Category_OnClick" />
+                            <Button x:Name="CategoryVideosButton" Style="{StaticResource ChipButton}" Content="Videos" Click="Category_OnClick" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,0">
-                    <Button x:Name="CategoryAllButton" Style="{StaticResource ChipButton}" Tag="Active" Content="All" Click="Category_OnClick" />
-                    <Button x:Name="CategoryImagesButton" Style="{StaticResource ChipButton}" Content="Images" Click="Category_OnClick" />
-                    <Button x:Name="CategoryVideosButton" Style="{StaticResource ChipButton}" Content="Videos" Click="Category_OnClick" />
-                </StackPanel>
-
-                <Grid Grid.Row="2" Margin="0,16,0,10">
+                <Grid Grid.Row="1" Margin="0,18,0,10">
                     <ScrollViewer x:Name="LibraryScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Library_OnScrollChanged">
                         <ItemsControl x:Name="WallpaperItems" ItemTemplate="{StaticResource WallpaperCardTemplate}">
                             <ItemsControl.ItemsPanel>
@@ -229,10 +288,10 @@
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </ScrollViewer>
-                    <Border x:Name="EmptyStatePanel" Background="{DynamicResource Bg_111419}" BorderBrush="{DynamicResource Bd_252B36}" BorderThickness="1" CornerRadius="12" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360">
+                    <Border x:Name="EmptyStatePanel" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
                         <StackPanel>
-                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="28" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" />
-                            <TextBlock x:Name="EmptyStateTitleText" Text="Your library is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                            <Border Style="{StaticResource EmptyIconBadge}"><TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock x:Name="EmptyStateTitleText" Text="Your library is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
                             <TextBlock x:Name="EmptyStateMessageText" Text="Import an image or video to start building your wallpaper library." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
                             <Button Style="{StaticResource PrimaryButton}" Padding="18,10" HorizontalAlignment="Center" Click="ImportMedia_OnClick">
                                 <StackPanel Orientation="Horizontal">
@@ -247,23 +306,23 @@
             </Grid>
 
             <!-- Import + details panel -->
-            <Grid x:Name="DetailsPage" Grid.Row="1" Grid.Column="2" Margin="0,8,16,14">
+            <Grid x:Name="DetailsPage" Grid.Row="1" Grid.Column="2" Margin="0,8,18,14">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="48" />
+                    <RowDefinition Height="44" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Button Grid.Row="0" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Width="122" Height="48" Click="ImportMedia_OnClick">
+                <Button Grid.Row="0" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Height="44" Click="ImportMedia_OnClick">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
                         <TextBlock Text="Import" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
-                <Border Grid.Row="1" Margin="0,16,0,0" Background="{DynamicResource Bg_0F1115}" BorderBrush="{DynamicResource Bd_1E222A}" BorderThickness="1" CornerRadius="14">
+                <Border Grid.Row="1" Margin="0,16,0,0" Background="{DynamicResource SurfacePanelBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="20">
+                        <StackPanel Margin="18,18,18,20">
                             <!-- Preview -->
-                            <Border Height="210" CornerRadius="10" Background="#050608">
+                            <Border Height="200" CornerRadius="14" Background="#050608">
                                 <Grid x:Name="PreviewFrame">
                                     <Image x:Name="PreviewImage" Stretch="UniformToFill" Visibility="Collapsed" />
                                     <MediaElement x:Name="PreviewMedia" LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="UniformToFill" Volume="0.3" Visibility="Collapsed" MediaOpened="PreviewMedia_OnMediaOpened" MediaFailed="PreviewMedia_OnMediaFailed" MediaEnded="PreviewMedia_OnMediaEnded" />
@@ -322,100 +381,102 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="SelectedTitleText" Grid.Column="0" Text="No wallpaper selected" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock x:Name="SelectedTitleText" Grid.Column="0" Text="No wallpaper selected" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                 <Button x:Name="DetailsFavoriteButton" Grid.Column="1" Style="{StaticResource ChromeButton}" Content="&#xEB51;" FontSize="17" Width="36" Height="36" AutomationProperties.Name="Favorite" Click="DetailsFavorite_OnClick" />
                                 <Button x:Name="DetailsMoreButton" Grid.Column="2" Style="{StaticResource ChromeButton}" Content="&#xE712;" FontSize="17" Width="36" Height="36" AutomationProperties.Name="More actions" Click="DetailsMore_OnClick" />
                             </Grid>
-                            <TextBlock x:Name="SelectedTypeText" Text="Import a wallpaper to begin" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="SelectedTypeText" Text="Import a wallpaper to begin" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
 
                             <!-- Actions -->
-                            <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="46" Margin="0,18,0,0" Click="Apply_OnClick">
+                            <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,20,0,0" Click="Apply_OnClick">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" />
                                     <TextBlock Text="Set as Wallpaper" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <Button Height="46" Margin="0,10,0,0" Click="Play_OnClick">
+                            <Button Height="44" Margin="0,10,0,0" Click="Play_OnClick">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
                                     <TextBlock Text="Preview" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
-                            <!-- Volume -->
-                            <Grid Margin="0,26,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="30" />
-                                    <ColumnDefinition Width="96" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="44" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Volume" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
-                                <Slider x:Name="VolumeSlider" Grid.Column="2" Minimum="0" Maximum="1" Value="0.3" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="Volume_OnValueChanged" />
-                                <TextBlock x:Name="VolumeText" Grid.Column="3" Text="30%" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                            </Grid>
-
-                            <!-- Playback speed -->
-                            <Grid Margin="0,16,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="30" />
-                                    <ColumnDefinition Width="96" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Playback speed" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                <ComboBox x:Name="SpeedCombo" Grid.Column="2" SelectionChanged="Speed_OnSelectionChanged">
-                                    <ComboBoxItem Content="0.5x" Tag="0.5" />
-                                    <ComboBoxItem Content="0.75x" Tag="0.75" />
-                                    <ComboBoxItem Content="1.0x" Tag="1.0" IsSelected="True" />
-                                    <ComboBoxItem Content="1.25x" Tag="1.25" />
-                                    <ComboBoxItem Content="1.5x" Tag="1.5" />
-                                    <ComboBoxItem Content="2.0x" Tag="2.0" />
-                                </ComboBox>
-                            </Grid>
-
-                            <!-- Fit mode -->
-                            <Grid Margin="0,12,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="30" />
-                                    <ColumnDefinition Width="96" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Fit mode" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
-                                <ComboBox x:Name="FitCombo" Grid.Column="2" SelectionChanged="Fit_OnSelectionChanged">
-                                    <ComboBoxItem Content="Fill" Tag="Fill" IsSelected="True" />
-                                    <ComboBoxItem Content="Fit" Tag="Fit" />
-                                    <ComboBoxItem Content="Stretch" Tag="Stretch" />
-                                    <ComboBoxItem Content="Center" Tag="Center" />
-                                    <ComboBoxItem Content="Span across monitors" Tag="Span" />
-                                </ComboBox>
-                            </Grid>
-
-                            <Border Height="1" Background="{DynamicResource Bg_1E222A}" Margin="0,22,0,18" />
+                            <!-- Playback controls -->
+                            <TextBlock Style="{StaticResource SectionCaption}" Text="PLAYBACK" Margin="2,26,0,10" />
+                            <Border Style="{StaticResource InsetGroup}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="30" />
+                                            <ColumnDefinition Width="96" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="44" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="Volume" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
+                                        <Slider x:Name="VolumeSlider" Grid.Column="2" Minimum="0" Maximum="1" Value="0.3" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="Volume_OnValueChanged" />
+                                        <TextBlock x:Name="VolumeText" Grid.Column="3" Text="30%" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Margin="0,14,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="30" />
+                                            <ColumnDefinition Width="96" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="Playback speed" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <ComboBox x:Name="SpeedCombo" Grid.Column="2" Height="36" SelectionChanged="Speed_OnSelectionChanged">
+                                            <ComboBoxItem Content="0.5x" Tag="0.5" />
+                                            <ComboBoxItem Content="0.75x" Tag="0.75" />
+                                            <ComboBoxItem Content="1.0x" Tag="1.0" IsSelected="True" />
+                                            <ComboBoxItem Content="1.25x" Tag="1.25" />
+                                            <ComboBoxItem Content="1.5x" Tag="1.5" />
+                                            <ComboBoxItem Content="2.0x" Tag="2.0" />
+                                        </ComboBox>
+                                    </Grid>
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="30" />
+                                            <ColumnDefinition Width="96" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="Fit mode" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="FitCombo" Grid.Column="2" Height="36" SelectionChanged="Fit_OnSelectionChanged">
+                                            <ComboBoxItem Content="Fill" Tag="Fill" IsSelected="True" />
+                                            <ComboBoxItem Content="Fit" Tag="Fit" />
+                                            <ComboBoxItem Content="Stretch" Tag="Stretch" />
+                                            <ComboBoxItem Content="Center" Tag="Center" />
+                                            <ComboBoxItem Content="Span across monitors" Tag="Span" />
+                                        </ComboBox>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
                             <!-- Details -->
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="126" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Resolution" FontSize="13" Foreground="{DynamicResource Fg_C9CED8}" Margin="0,0,0,14" />
-                                <TextBlock x:Name="ResolutionText" Grid.Row="0" Grid.Column="1" Text="—" FontSize="13" Margin="0,0,0,14" />
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Duration" FontSize="13" Foreground="{DynamicResource Fg_C9CED8}" Margin="0,0,0,14" />
-                                <TextBlock x:Name="DurationText" Grid.Row="1" Grid.Column="1" Text="—" FontSize="13" Margin="0,0,0,14" />
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="File size" FontSize="13" Foreground="{DynamicResource Fg_C9CED8}" Margin="0,0,0,14" />
-                                <TextBlock x:Name="FileSizeText" Grid.Row="2" Grid.Column="1" Text="—" FontSize="13" Margin="0,0,0,14" />
-                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Path" FontSize="13" Foreground="{DynamicResource Fg_C9CED8}" />
-                                <TextBlock x:Name="SelectedPathText" Grid.Row="3" Grid.Column="1" Text="—" FontSize="13" TextWrapping="Wrap" />
-                            </Grid>
+                            <TextBlock Style="{StaticResource SectionCaption}" Text="DETAILS" Margin="2,26,0,10" />
+                            <Border Style="{StaticResource InsetGroup}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="Resolution" Margin="0,0,0,12" />
+                                    <TextBlock x:Name="ResolutionText" Grid.Row="0" Grid.Column="1" Style="{StaticResource MetaValue}" Text="—" Margin="0,0,0,12" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="Duration" Margin="0,0,0,12" />
+                                    <TextBlock x:Name="DurationText" Grid.Row="1" Grid.Column="1" Style="{StaticResource MetaValue}" Text="—" Margin="0,0,0,12" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="File size" Margin="0,0,0,12" />
+                                    <TextBlock x:Name="FileSizeText" Grid.Row="2" Grid.Column="1" Style="{StaticResource MetaValue}" Text="—" Margin="0,0,0,12" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="Path" />
+                                    <TextBlock x:Name="SelectedPathText" Grid.Row="3" Grid.Column="1" Style="{StaticResource MetaValue}" Text="—" TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
@@ -423,15 +484,15 @@
 
             <!-- Settings page (replaces the library + details panel while open) -->
             <!-- Favorites -->
-            <Grid x:Name="FavoritesPage" Grid.Row="1" Grid.Column="1" Margin="22,8,10,14" Visibility="Collapsed">
+            <Grid x:Name="FavoritesPage" Grid.Row="1" Grid.Column="1" Margin="24,8,12,14" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="20" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Margin="0,2,0,0">
-                    <TextBlock Text="Favorites" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock x:Name="FavoritesSubtitleText" Text="Wallpapers you marked as favorites." FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="Favorites" Style="{StaticResource PageTitle}" />
+                    <TextBlock x:Name="FavoritesSubtitleText" Text="Wallpapers you marked as favorites." Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
                 <Grid Grid.Row="1" Margin="0,18,0,10">
                     <ScrollViewer x:Name="FavoritesScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Library_OnScrollChanged">
@@ -443,10 +504,10 @@
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </ScrollViewer>
-                    <Border x:Name="FavoritesEmptyPanel" Visibility="Collapsed" Background="{DynamicResource Bg_111419}" BorderBrush="{DynamicResource Bd_252B36}" BorderThickness="1" CornerRadius="12" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360">
+                    <Border x:Name="FavoritesEmptyPanel" Visibility="Collapsed" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
                         <StackPanel>
-                            <TextBlock Text="&#xEB51;" FontFamily="{StaticResource IconFont}" FontSize="28" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" />
-                            <TextBlock Text="No favorites yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                            <Border Style="{StaticResource EmptyIconBadge}"><TextBlock Text="&#xEB51;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock Text="No favorites yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
                             <TextBlock Text="Open the ⋮ menu on any wallpaper and choose Add to Favorites. It will show up here." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
                             <Button Style="{StaticResource PrimaryButton}" Padding="18,10" HorizontalAlignment="Center" Click="BrowseWallpapers_OnClick">
                                 <StackPanel Orientation="Horizontal">
@@ -460,7 +521,7 @@
             </Grid>
 
             <!-- Playlists: list of playlists, or the wallpapers of one opened playlist -->
-            <Grid x:Name="PlaylistsPage" Grid.Row="1" Grid.Column="1" Margin="22,8,10,14" Visibility="Collapsed">
+            <Grid x:Name="PlaylistsPage" Grid.Row="1" Grid.Column="1" Margin="24,8,12,14" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -472,13 +533,13 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="PlaylistListHeader" Grid.Column="0">
-                        <TextBlock Text="Playlists" FontSize="26" FontWeight="SemiBold" />
-                        <TextBlock x:Name="PlaylistsSubtitleText" Text="Collections of your wallpapers." FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" />
+                        <TextBlock Text="Playlists" Style="{StaticResource PageTitle}" />
+                        <TextBlock x:Name="PlaylistsSubtitleText" Text="Collections of your wallpapers." Style="{StaticResource PageSubtitle}" />
                     </StackPanel>
                     <StackPanel x:Name="PlaylistDetailHeader" Grid.Column="0" Visibility="Collapsed">
                         <Button Content="&#x2039;  Playlists" HorizontalAlignment="Left" Height="30" Padding="14,0" FontSize="12" Margin="0,0,0,8" Click="PlaylistBack_OnClick" />
-                        <TextBlock x:Name="PlaylistTitleText" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="PlaylistDetailSubtitleText" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" />
+                        <TextBlock x:Name="PlaylistTitleText" Style="{StaticResource PageTitle}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="PlaylistDetailSubtitleText" Style="{StaticResource PageSubtitle}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                         <Button x:Name="NewPlaylistButton" Style="{StaticResource PrimaryButton}" Height="40" Padding="18,0" Click="NewPlaylist_OnClick">
@@ -489,7 +550,7 @@
                         </Button>
                         <StackPanel x:Name="PlaylistDetailActions" Orientation="Horizontal" Visibility="Collapsed">
                             <Button Content="Rename" Height="40" Padding="18,0" Margin="0,0,8,0" Click="PlaylistRename_OnClick" />
-                            <Button Content="Delete" Height="40" Padding="18,0" Click="PlaylistDelete_OnClick" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Height="40" Padding="18,0" Click="PlaylistDelete_OnClick" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -504,10 +565,10 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
                         </ScrollViewer>
-                    <Border x:Name="PlaylistsEmptyPanel" Visibility="Collapsed" Background="{DynamicResource Bg_111419}" BorderBrush="{DynamicResource Bd_252B36}" BorderThickness="1" CornerRadius="12" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360">
+                    <Border x:Name="PlaylistsEmptyPanel" Visibility="Collapsed" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
                         <StackPanel>
-                            <TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="28" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" />
-                            <TextBlock Text="No playlists yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                            <Border Style="{StaticResource EmptyIconBadge}"><TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock Text="No playlists yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
                             <TextBlock Text="Create a playlist to group wallpapers, then add wallpapers from their ⋮ menu." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
                             <Button Style="{StaticResource PrimaryButton}" Padding="18,10" HorizontalAlignment="Center" Click="NewPlaylist_OnClick">
                                 <StackPanel Orientation="Horizontal">
@@ -528,10 +589,10 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
                         </ScrollViewer>
-                    <Border x:Name="PlaylistDetailEmptyPanel" Visibility="Collapsed" Background="{DynamicResource Bg_111419}" BorderBrush="{DynamicResource Bd_252B36}" BorderThickness="1" CornerRadius="12" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360">
+                    <Border x:Name="PlaylistDetailEmptyPanel" Visibility="Collapsed" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
                         <StackPanel>
-                            <TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="28" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" />
-                            <TextBlock Text="This playlist is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                            <Border Style="{StaticResource EmptyIconBadge}"><TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock Text="This playlist is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
                             <TextBlock Text="Open the ⋮ menu on a wallpaper, choose Add to Playlist and switch this playlist on." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
@@ -545,23 +606,23 @@
                 <TextBlock x:Name="ItemCountText" Text="0 wallpapers" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" />
             </Grid>
 
-            <Grid x:Name="WidgetsPage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,8,16,14" Visibility="Collapsed">
+            <Grid x:Name="WidgetsPage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="24,8,18,14" Visibility="Collapsed">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <Grid Grid.Row="0">
-                    <StackPanel><TextBlock Text="Widgets" FontSize="26" FontWeight="SemiBold" /><TextBlock Text="Desktop widgets float above your wallpaper and remember their position." FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" /></StackPanel>
-                    <Button Content="Import Widget ZIP" Height="40" Padding="18,0" HorizontalAlignment="Right" Click="ImportWidget_OnClick" />
+                    <StackPanel><TextBlock Text="Rainmeter" Style="{StaticResource PageTitle}" /><TextBlock Text="Import safe .rmskin skins as desktop widgets. Visual meters are converted without running scripts, plugins, DLLs or commands." Style="{StaticResource PageSubtitle}" /></StackPanel>
+                    <Button Content="Import .RMSKIN" Height="40" Padding="18,0" HorizontalAlignment="Right" Click="ImportWidget_OnClick" />
                 </Grid>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,18,0,0">
                     <ItemsControl x:Name="WidgetItems">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Width="300" MinHeight="190" Margin="0,0,14,14" Padding="16" Background="{DynamicResource Bg_111318}" BorderBrush="{DynamicResource Bd_252B36}" BorderThickness="1" CornerRadius="12">
+                                <Border Width="304" MinHeight="196" Margin="0,0,14,14" Padding="20" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="16">
                                     <Grid>
                                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                        <StackPanel><TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" /><TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,6,0,0" /></StackPanel>
-                                        <StackPanel Grid.Row="1" Margin="0,14,0,12"><TextBlock Text="{Binding Author}" Foreground="{DynamicResource Fg_C9D8FF}" FontSize="12" /><TextBlock Text="{Binding Version}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,4,0,0" /><TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,4,0,0" /></StackPanel>
-                                        <StackPanel Grid.Row="2" Orientation="Horizontal"><Button Content="Open" Padding="14,6" Margin="0,0,8,0" Click="OpenWidget_OnClick" /><Button Content="Remove" Padding="14,6" Click="RemoveWidget_OnClick" /></StackPanel>
+                                        <StackPanel><TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" Margin="0,6,0,0" /></StackPanel>
+                                        <StackPanel Grid.Row="1" Margin="0,14,0,16"><TextBlock Text="{Binding Author}" Foreground="{DynamicResource Fg_C9D8FF}" FontSize="12" /><TextBlock Text="{Binding Version}" Foreground="{DynamicResource MutedBrush}" FontSize="11.5" Margin="0,4,0,0" /><TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedBrush}" FontSize="11.5" Margin="0,4,0,0" /></StackPanel>
+                                        <StackPanel Grid.Row="2" Orientation="Horizontal"><Button Content="Open" Padding="16,7" Margin="0,0,8,0" Click="OpenWidget_OnClick" /><Button Style="{StaticResource DangerButton}" Content="Remove" Padding="16,7" Click="RemoveWidget_OnClick" /></StackPanel>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -570,21 +631,21 @@
                 </ScrollViewer>
             </Grid>
 
-            <Grid x:Name="SettingsPage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,8,16,14" Visibility="Collapsed">
+            <Grid x:Name="SettingsPage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="24,8,18,14" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0">
-                    <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock Text="Changes are applied immediately and saved automatically." FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Changes are applied immediately and saved automatically." Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
                   <StackPanel MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,14,28">
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="General" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -596,7 +657,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Start with Windows" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -608,7 +669,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Start minimized to tray" IsChecked="{Binding StartMinimizedToTray, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -620,7 +681,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Minimize to tray when closing" IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -632,7 +693,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Remember window size and position" IsChecked="{Binding RememberWindowBounds, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -644,7 +705,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Restore previous state" IsChecked="{Binding RestoreAppState, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -656,7 +717,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Apply wallpaper to lock screen" IsChecked="{Binding ApplyToLockScreen, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Glass effect" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Use a subtle translucent glass style without restarting the app." TextWrapping="Wrap" /></StackPanel>
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Glass effect" IsChecked="{Binding GlassEffectEnabled, Mode=TwoWay}" />
@@ -666,7 +727,7 @@
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Performance" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -678,7 +739,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Pause previews when minimized" IsChecked="{Binding PausePreviewsWhenMinimized, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -690,7 +751,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Pause previews when inactive" IsChecked="{Binding PausePreviewsWhenInactive, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -702,7 +763,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Video hover previews" IsChecked="{Binding HoverPreviewEnabled, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -717,7 +778,7 @@
                                 </StackPanel>
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -733,7 +794,7 @@
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Appearance" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -753,23 +814,23 @@
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Automation" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Grid Margin="20,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Automatic playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Rotate wallpapers from the first playlist automatically." TextWrapping="Wrap" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistEnabled, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Automatic playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Rotate wallpapers from the first playlist automatically." TextWrapping="Wrap" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistEnabled, Mode=TwoWay}" /></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Playlist interval" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Choose how often the next wallpaper is applied." /></StackPanel><ComboBox Grid.Column="1" Width="120" Height="38" SelectedValuePath="Tag" SelectedValue="{Binding PlaylistIntervalMinutes, Mode=TwoWay}"><ComboBoxItem Content="5 minutes" Tag="5" /><ComboBoxItem Content="15 minutes" Tag="15" /><ComboBoxItem Content="30 minutes" Tag="30" /><ComboBoxItem Content="1 hour" Tag="60" /></ComboBox></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Playlist interval" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Choose how often the next wallpaper is applied." /></StackPanel><ComboBox Grid.Column="1" Width="120" Height="38" SelectedValuePath="Tag" SelectedValue="{Binding PlaylistIntervalMinutes, Mode=TwoWay}"><ComboBoxItem Content="5 minutes" Tag="5" /><ComboBoxItem Content="15 minutes" Tag="15" /><ComboBoxItem Content="30 minutes" Tag="30" /><ComboBoxItem Content="1 hour" Tag="60" /></ComboBox></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Shuffle playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Choose a random wallpaper instead of following the saved order." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistShuffle, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Shuffle playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Choose a random wallpaper instead of following the saved order." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistShuffle, Mode=TwoWay}" /></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Pause playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Pause or resume automatic wallpaper changes without deleting the playlist." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistPaused, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Pause playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Pause or resume automatic wallpaper changes without deleting the playlist." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistPaused, Mode=TwoWay}" /></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Gaming mode" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Pause wallpaper playback while a fullscreen game is active." TextWrapping="Wrap" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding GamingModeEnabled, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Gaming mode" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Pause wallpaper playback while a fullscreen game is active." TextWrapping="Wrap" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding GamingModeEnabled, Mode=TwoWay}" /></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Restore after gaming" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Restore the last applied wallpaper when the game closes." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding GamingModeRestoreWallpaper, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Restore after gaming" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Restore the last applied wallpaper when the game closes." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding GamingModeRestoreWallpaper, Mode=TwoWay}" /></Grid>
                         </StackPanel>
                     </Border>
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Playback" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -784,7 +845,7 @@
                                 </StackPanel>
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -796,7 +857,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Mute previews by default" IsChecked="{Binding MutePreviewsByDefault, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -808,7 +869,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Sound for desktop video wallpapers" IsChecked="{Binding DesktopWallpaperSoundEnabled, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -827,7 +888,7 @@
                                 </ComboBox>
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -843,7 +904,7 @@
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Library" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -855,7 +916,7 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Remember last category" IsChecked="{Binding RememberLastCategory, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -871,7 +932,7 @@
                                 </ComboBox>
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -883,7 +944,7 @@
                                 <Button Grid.Column="1" Content="Clear thumbnail cache" Command="{Binding ClearCacheCommand}" Padding="18,0" Height="38" MinWidth="150" VerticalAlignment="Center" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -898,20 +959,37 @@
             </Grid>
 
             <!-- About (its own page, not part of Settings) -->
-            <Grid x:Name="AboutPage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,8,16,14" Visibility="Collapsed">
+            <Grid x:Name="AboutPage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="24,8,18,14" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0">
-                    <TextBlock Text="About" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock Text="Version, system information, updates and licenses." FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="About" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Version, system information, updates and licenses." Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,18,0,0">
                   <StackPanel MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,14,28">
+                    <Grid Margin="6,0,0,22">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="64" Height="64" CornerRadius="18" ClipToBounds="True" Background="#000000" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1">
+                            <Image Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality">
+                                <Image.Source>
+                                    <BitmapImage UriSource="/Assets/m4xmudovv-logo.png" DecodePixelWidth="160" />
+                                </Image.Source>
+                            </Image>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding AppName}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" />
+                            <TextBlock Text="Live wallpapers for Windows" Style="{StaticResource PageSubtitle}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Grid>
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -920,7 +998,7 @@
                                 <TextBlock Grid.Column="1" Style="{StaticResource SettingsValue}" TextAlignment="Right" MaxWidth="460" Text="{Binding AppName}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -929,7 +1007,7 @@
                                 <TextBlock Grid.Column="1" Style="{StaticResource SettingsValue}" TextAlignment="Right" MaxWidth="460" Text="{Binding VersionText}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -938,7 +1016,7 @@
                                 <TextBlock Grid.Column="1" Style="{StaticResource SettingsValue}" TextAlignment="Right" MaxWidth="460" Text="{Binding ArchitectureText}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -950,7 +1028,7 @@
                                 <Button Grid.Column="1" Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" Padding="18,0" Height="38" MinWidth="150" VerticalAlignment="Center" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -976,7 +1054,7 @@
                                 </Button>
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="20,14">
+                            <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -994,12 +1072,12 @@
                                 </Button>
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <StackPanel Margin="20,14">
+                            <StackPanel Margin="22,16">
                                 <TextBlock Style="{StaticResource SettingsTitle}" Text="License" />
                                 <TextBlock Style="{StaticResource SettingsDesc}" Text="{Binding LicenseText}" />
                             </StackPanel>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <StackPanel Margin="20,14">
+                            <StackPanel Margin="22,16">
                                 <TextBlock Style="{StaticResource SettingsTitle}" Text="Third-party acknowledgements" />
                                 <TextBlock Style="{StaticResource SettingsDesc}" Text="{Binding AcknowledgementsText}" />
                             </StackPanel>

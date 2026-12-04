@@ -7,13 +7,7 @@ namespace m4xmudovv.Models;
 
 public enum WidgetKind
 {
-    DigitalClock,
-    Weather,
-    Calendar,
-    SystemMonitor,
-    MusicPlayer,
-    Html,
-    RainmeterSkin
+    Rainmeter
 }
 
 public sealed class WidgetDefinition
@@ -30,7 +24,7 @@ public sealed class WidgetDefinition
     public string? SourceFormat { get; init; }
     public int DefaultWidth { get; init; } = 280;
     public int DefaultHeight { get; init; } = 160;
-    [JsonIgnore] public string StatusText => BuiltIn ? "Built-in" : Kind == WidgetKind.RainmeterSkin ? "Converted Rainmeter widget" : "Imported ZIP";
+    [JsonIgnore] public string StatusText => "Rainmeter compatibility widget";
 }
 
 public sealed class WidgetInstanceState

@@ -89,7 +89,7 @@ public partial class MainWindow
         UpdateItemCountText();
     }
 
-    private void RefreshWidgetCatalog() => WidgetItems.ItemsSource = _widgetManager.Definitions.OrderBy(widget => widget.BuiltIn ? 0 : 1).ThenBy(widget => widget.Name).ToList();
+    private void RefreshWidgetCatalog() => WidgetItems.ItemsSource = _widgetManager.Definitions.OrderBy(widget => widget.Name).ToList();
 
     private void OpenWidget_OnClick(object sender, RoutedEventArgs e)
     {
@@ -107,7 +107,7 @@ public partial class MainWindow
 
     private void ImportWidget_OnClick(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Import widget package", Filter = "Widget packages (*.zip;*.rmskin)|*.zip;*.rmskin|HTML widget package (*.zip)|*.zip|Rainmeter skin (*.rmskin)|*.rmskin" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Import Rainmeter skin", Filter = "Rainmeter skin packages (*.rmskin)|*.rmskin" };
         if (dialog.ShowDialog(this) != true) return;
         var result = _widgetCatalog.ImportPackage(dialog.FileName);
         if (result.Definition is null)

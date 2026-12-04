@@ -16,19 +16,9 @@ internal sealed class WidgetCatalogService
     private const long MaxArchiveBytes = 50L * 1024 * 1024;
     private const long MaxUncompressedBytes = 200L * 1024 * 1024;
     private const int MaxEntries = 500;
-    private static readonly string[] ForbiddenExtensions = [".exe", ".dll", ".bat", ".cmd", ".ps1", ".com", ".scr", ".msi"];
     private static readonly HashSet<string> RainmeterBlockedExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".exe", ".dll", ".ocx", ".cpl", ".msi", ".com", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".wsh", ".lua", ".py" };
     private readonly string _root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "m4xmudovv", "Widgets");
-
-    public IReadOnlyList<WidgetDefinition> BuiltIns { get; } =
-    [
-        new() { Id = "builtin.clock", Name = "Digital Clock", Description = "A lightweight digital clock with date and 12/24-hour display.", Author = "m4xmudovv", Kind = WidgetKind.DigitalClock, BuiltIn = true, DefaultWidth = 300, DefaultHeight = 150 },
-        new() { Id = "builtin.weather", Name = "Weather", Description = "Current weather from Open-Meteo after you choose a location.", Author = "m4xmudovv", Kind = WidgetKind.Weather, BuiltIn = true, DefaultWidth = 320, DefaultHeight = 190 },
-        new() { Id = "builtin.calendar", Name = "Calendar", Description = "A compact monthly calendar with the current day highlighted.", Author = "m4xmudovv", Kind = WidgetKind.Calendar, BuiltIn = true, DefaultWidth = 300, DefaultHeight = 250 },
-        new() { Id = "builtin.system", Name = "System Monitor", Description = "Live CPU and memory usage with low-frequency updates.", Author = "m4xmudovv", Kind = WidgetKind.SystemMonitor, BuiltIn = true, DefaultWidth = 300, DefaultHeight = 180 },
-        new() { Id = "builtin.music", Name = "Music Player", Description = "A safe shell for Windows media controls when a media session is available.", Author = "m4xmudovv", Kind = WidgetKind.MusicPlayer, BuiltIn = true, DefaultWidth = 320, DefaultHeight = 150 }
-    ];
 
     public WidgetCatalogService() => Directory.CreateDirectory(_root);
 
@@ -42,7 +32,7 @@ internal sealed class WidgetCatalogService
                 var manifestPath = Path.Combine(directory, "manifest.json");
                 if (!File.Exists(manifestPath)) continue;
                 var manifest = JsonSerializer.Deserialize<WidgetManifest>(File.ReadAllText(manifestPath));
-                if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id) || string.IsNullOrWhiteSpace(manifest.Name) || !IsSafeId(manifest.Id) || !string.Equals(manifest.EntryPoint, "index.html", StringComparison.OrdinalIgnoreCase) || !File.Exists(Path.Combine(directory, "index.html"))) continue;
+                if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id) || string.IsNullOrWhiteSpace(manifest.Name) || !IsSafeId(manifest.Id) || !string.Equals(manifest.Kind, "Rainmeter", StringComparison.OrdinalIgnoreCase) || !string.Equals(manifest.EntryPoint, "index.html", StringComparison.OrdinalIgnoreCase) || !File.Exists(Path.Combine(directory, "index.html"))) continue;
                 result.Add(ToDefinition(manifest, directory));
             }
             catch (Exception ex) { AppLog.Warn($"Skipping invalid widget package '{directory}'.", ex); }
@@ -50,67 +40,10 @@ internal sealed class WidgetCatalogService
         return result;
     }
 
-    public (WidgetDefinition? Definition, string Message) ImportZip(string archivePath)
-    {
-        try
-        {
-            var info = new FileInfo(archivePath);
-            if (!info.Exists) return (null, "The selected ZIP file does not exist.");
-            if (info.Length > MaxArchiveBytes) return (null, "Widget ZIP files must be 50 MB or smaller.");
-            using var archive = ZipFile.OpenRead(archivePath);
-            if (archive.Entries.Count > MaxEntries) return (null, "The widget contains too many files.");
-            if (archive.Entries.Sum(entry => Math.Max(0, entry.Length)) > MaxUncompressedBytes) return (null, "The widget expands beyond the 200 MB safety limit.");
-            var manifestEntry = archive.GetEntry("manifest.json");
-            if (manifestEntry is null) return (null, "The ZIP must contain a root manifest.json file.");
-            var manifest = JsonSerializer.Deserialize<WidgetManifest>(ReadEntry(manifestEntry));
-            if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id) || string.IsNullOrWhiteSpace(manifest.Name)) return (null, "manifest.json is missing id or name.");
-            if (!string.Equals(manifest.EntryPoint, "index.html", StringComparison.OrdinalIgnoreCase)) return (null, "Only index.html entry points are supported.");
-            if (archive.GetEntry("index.html") is null) return (null, "The ZIP must contain index.html at its root.");
-            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entry in archive.Entries)
-            {
-                var normalized = entry.FullName.Replace('\\', '/');
-                if (normalized.StartsWith("/", StringComparison.Ordinal) || normalized.Split('/').Any(part => part == "..")) return (null, "The ZIP contains an unsafe path.");
-                if (!paths.Add(normalized)) return (null, "The ZIP contains duplicate paths.");
-                if (ForbiddenExtensions.Contains(Path.GetExtension(normalized), StringComparer.OrdinalIgnoreCase)) return (null, "Executable files are not allowed in widget packages.");
-            }
-            var safeId = manifest.Id;
-            if (!IsSafeId(safeId)) return (null, "The widget id contains unsupported characters.");
-            var destination = Path.Combine(_root, safeId);
-            if (Directory.Exists(destination)) return (null, "A widget with this id is already installed. Remove it before importing a replacement.");
-            var temporary = Path.Combine(_root, "." + safeId + "-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(temporary);
-            try
-            {
-                foreach (var entry in archive.Entries)
-                {
-                    if (string.IsNullOrEmpty(entry.Name)) continue;
-                    var output = Path.GetFullPath(Path.Combine(temporary, entry.FullName));
-                    if (!output.StartsWith(Path.GetFullPath(temporary) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return (null, "The ZIP contains an unsafe destination path.");
-                    Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-                    using var input = entry.Open();
-                    using var outputStream = File.Create(output);
-                    input.CopyTo(outputStream);
-                }
-                Directory.Move(temporary, destination);
-            }
-            finally
-            {
-                if (Directory.Exists(temporary)) Directory.Delete(temporary, true);
-            }
-            return (ToDefinition(manifest, destination), "Widget imported successfully.");
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("Widget ZIP import failed.", ex);
-            return (null, "The widget could not be imported. Check the package and try again.");
-        }
-    }
-
     public (WidgetDefinition? Definition, string Message) ImportPackage(string packagePath) =>
         string.Equals(Path.GetExtension(packagePath), ".rmskin", StringComparison.OrdinalIgnoreCase)
             ? ImportRainmeterSkin(packagePath)
-            : ImportZip(packagePath);
+            : (null, "Only Rainmeter .rmskin packages can be imported as widgets.");
 
     private (WidgetDefinition? Definition, string Message) ImportRainmeterSkin(string packagePath)
     {
@@ -169,13 +102,13 @@ internal sealed class WidgetCatalogService
                 }
                 conversion = BuildRainmeterWidgetHtml(info.Name, iniEntries, assets, blocked);
                 File.WriteAllText(Path.Combine(temporary, "index.html"), conversion.Html, Encoding.UTF8);
-                var manifest = new WidgetManifest { Id = safeId, Name = string.IsNullOrWhiteSpace(baseName) ? "Rainmeter Skin" : baseName, Version = "Converted", Author = "Rainmeter package", Description = $"Safe compatibility conversion: {conversion.SupportedCount} element(s) rendered, {conversion.Unsupported.Count} unsupported feature(s).", Kind = "RainmeterSkin", Width = conversion.Width, Height = conversion.Height };
+                var manifest = new WidgetManifest { Id = safeId, Name = string.IsNullOrWhiteSpace(baseName) ? "Rainmeter Skin" : baseName, Version = "Converted", Author = "Rainmeter package", Description = $"Safe compatibility conversion: {conversion.SupportedCount} element(s) rendered, {conversion.Unsupported.Count} unsupported feature(s).", Kind = "Rainmeter", Width = conversion.Width, Height = conversion.Height };
                 File.WriteAllText(Path.Combine(temporary, "manifest.json"), JsonSerializer.Serialize(manifest), Encoding.UTF8);
                 Directory.Move(temporary, destination);
             }
             finally { if (Directory.Exists(temporary)) Directory.Delete(temporary, true); }
 
-            var definition = ToDefinition(new WidgetManifest { Id = safeId, Name = string.IsNullOrWhiteSpace(baseName) ? "Rainmeter Skin" : baseName, Version = "Converted", Author = "Rainmeter package", Description = "Safe Rainmeter compatibility conversion; native Rainmeter code is not executed.", Kind = "RainmeterSkin", Width = conversion.Width, Height = conversion.Height }, destination);
+            var definition = ToDefinition(new WidgetManifest { Id = safeId, Name = string.IsNullOrWhiteSpace(baseName) ? "Rainmeter Skin" : baseName, Version = "Converted", Author = "Rainmeter package", Description = "Safe Rainmeter compatibility conversion; native Rainmeter code is not executed.", Kind = "Rainmeter", Width = conversion.Width, Height = conversion.Height }, destination);
             return (definition, $"Rainmeter skin converted safely: {conversion.SupportedCount} element(s) rendered, {conversion.Unsupported.Count} unsupported feature(s), {blocked.Count} blocked executable/script/plugin file(s). Native Rainmeter code was not executed.");
         }
         catch (InvalidDataException) { return (null, "The selected RMSKIN is not a valid ZIP/Rainmeter package."); }
@@ -316,7 +249,7 @@ internal sealed class WidgetCatalogService
     {
         return id.Length >= 3 && id.All(ch => char.IsLetterOrDigit(ch) || ch is '.' or '-' or '_') && !id.Contains("..", StringComparison.Ordinal);
     }
-    private static WidgetDefinition ToDefinition(WidgetManifest m, string directory) => new() { Id = m.Id, Name = m.Name, Version = m.Version ?? "1.0.0", Author = m.Author ?? "Unknown", Description = m.Description ?? "Imported HTML widget.", Kind = string.Equals(m.Kind, "RainmeterSkin", StringComparison.OrdinalIgnoreCase) ? WidgetKind.RainmeterSkin : WidgetKind.Html, BuiltIn = false, PackageDirectory = directory, EntryPoint = m.EntryPoint, SourceFormat = m.Kind, DefaultWidth = Math.Clamp(m.Width ?? 420, 160, 1200), DefaultHeight = Math.Clamp(m.Height ?? 420, 100, 900) };
+    private static WidgetDefinition ToDefinition(WidgetManifest m, string directory) => new() { Id = m.Id, Name = m.Name, Version = m.Version ?? "1.0.0", Author = m.Author ?? "Unknown", Description = m.Description ?? "Imported Rainmeter compatibility widget.", Kind = WidgetKind.Rainmeter, BuiltIn = false, PackageDirectory = directory, EntryPoint = m.EntryPoint, SourceFormat = "Rainmeter", DefaultWidth = Math.Clamp(m.Width ?? 420, 160, 1200), DefaultHeight = Math.Clamp(m.Height ?? 420, 100, 900) };
 
     private sealed class WidgetManifest
     {
