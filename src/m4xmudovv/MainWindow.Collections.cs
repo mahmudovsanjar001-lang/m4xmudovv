@@ -553,7 +553,7 @@ public partial class MainWindow
                 var wallpaper = _wallpapers.FirstOrDefault(w => SamePath(w.FilePath, path));
                 if (wallpaper?.Thumbnail is { } thumbnail)
                 {
-                    cover = thumbnail;
+                    cover = thumbnail as ImageSource;
                     break;
                 }
             }

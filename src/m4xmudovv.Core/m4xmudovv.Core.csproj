@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Platform-neutral code shared by the Windows (WPF) app and any future shell (Avalonia on Linux/macOS).
+         It must never reference WPF, WinForms, Win32, WebView2 or LibVLC. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>m4xmudovv.Core</AssemblyName>
+    <!-- Keep the existing namespaces (m4xmudovv.Models/Services/ViewModels) so the Windows app compiles unchanged. -->
+    <RootNamespace>m4xmudovv</RootNamespace>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

@@ -15,9 +15,12 @@ public sealed class SingleInstance : IDisposable
 
     public SingleInstance(string name)
     {
-        _mutex = new Mutex(true, "Local\\" + name, out var created);
+        // Windows uses the per-session "Local\" namespace. On Unix, named mutexes/events are already user-scoped
+        // and the Windows prefix would become part of the file name, so use a portable prefix there.
+        var scope = OperatingSystem.IsWindows() ? "Local\\" : "m4xmudovv.";
+        _mutex = new Mutex(true, scope + name, out var created);
         IsFirst = created;
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\" + name + ".show");
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, scope + name + ".show");
     }
 
     public bool IsFirst { get; }

@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
-using System.Windows.Media;
 
 namespace m4xmudovv.Models;
 
@@ -43,14 +42,16 @@ public sealed class WallpaperItem : INotifyPropertyChanged
         }
     }
 
-    private ImageSource? _thumbnail;
+    private object? _thumbnail;
 
     /// <summary>
     /// Decoded, frozen, card-sized thumbnail shown in the library grid. Runtime only (never persisted);
     /// <see cref="PreviewPath"/> persists the path of the cached thumbnail file instead.
+    /// Typed as <see cref="object"/> because the core is UI-framework neutral: the WPF shell stores a
+    /// <c>BitmapSource</c>, the Avalonia shell stores a <c>Bitmap</c>. Bindings accept it as-is.
     /// </summary>
     [JsonIgnore]
-    public ImageSource? Thumbnail
+    public object? Thumbnail
     {
         get => _thumbnail;
         set

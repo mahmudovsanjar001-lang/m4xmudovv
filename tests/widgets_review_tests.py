@@ -60,10 +60,11 @@ def main() -> None:
         assert not validate_rmskin(zip_widget)[0], "legacy ZIP must not enter the Rainmeter path"
 
     source = Path("src/m4xmudovv")
-    catalog = (source / "Services/WidgetCatalogService.cs").read_text(encoding="utf-8")
+    core = Path("src/m4xmudovv.Core")
+    catalog = (core / "Services/WidgetCatalogService.cs").read_text(encoding="utf-8")
     window = (source / "Services/WidgetWindow.cs").read_text(encoding="utf-8")
     manager = (source / "Services/WidgetManager.cs").read_text(encoding="utf-8")
-    models = (source / "Models/WidgetModels.cs").read_text(encoding="utf-8")
+    models = (core / "Models/WidgetModels.cs").read_text(encoding="utf-8")
     collections = (source / "MainWindow.Collections.cs").read_text(encoding="utf-8")
     xaml = (source / "MainWindow.xaml").read_text(encoding="utf-8")
 

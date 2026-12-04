@@ -11,7 +11,7 @@ using m4xmudovv.Models;
 
 namespace m4xmudovv.Services;
 
-internal sealed class WidgetCatalogService
+public sealed class WidgetCatalogService
 {
     private const long MaxArchiveBytes = 50L * 1024 * 1024;
     private const long MaxUncompressedBytes = 200L * 1024 * 1024;

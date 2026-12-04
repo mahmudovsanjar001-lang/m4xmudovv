@@ -34,6 +34,10 @@
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Platform-neutral models, persistence, import and update logic shared by all UI shells. -->
+    <ProjectReference Include="..\m4xmudovv.Core\m4xmudovv.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- WPF + WinForms in one project: drop the implicit global usings that would make Application, MessageBox,
          Button, ComboBox ... ambiguous. TrayService refers to WinForms through explicit aliases instead. -->
     <Using Remove="System.Windows.Forms" />

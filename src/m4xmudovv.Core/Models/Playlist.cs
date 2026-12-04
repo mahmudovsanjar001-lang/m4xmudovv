@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
-using System.Windows.Media;
 
 namespace m4xmudovv.Models;
 
@@ -14,7 +13,7 @@ namespace m4xmudovv.Models;
 public sealed class Playlist : INotifyPropertyChanged
 {
     private string _name = string.Empty;
-    private ImageSource? _cover;
+    private object? _cover;
 
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
 
@@ -32,9 +31,10 @@ public sealed class Playlist : INotifyPropertyChanged
     /// <summary>File paths of the wallpapers in this playlist, in the order they were added.</summary>
     public List<string> Items { get; set; } = new();
 
-    /// <summary>Thumbnail of the first wallpaper, shown on the playlist card. Runtime only.</summary>
+    /// <summary>Thumbnail of the first wallpaper, shown on the playlist card. Runtime only.
+    /// <see cref="object"/> keeps the core UI-neutral (WPF stores a <c>BitmapSource</c>, Avalonia a <c>Bitmap</c>).</summary>
     [JsonIgnore]
-    public ImageSource? Cover
+    public object? Cover
     {
         get => _cover;
         set
