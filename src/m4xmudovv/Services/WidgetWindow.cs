@@ -18,6 +18,7 @@ internal sealed class WidgetWindow : Window
     private readonly WidgetInstanceState _state;
     private readonly Border _surface;
     private readonly TextBlock _status;
+    private WebView2? _webView;
     private bool _closing;
 
     public WidgetWindow(WidgetDefinition definition, WidgetInstanceState state)
@@ -52,7 +53,11 @@ internal sealed class WidgetWindow : Window
         _surface.Child = root; Content = _surface;
         ContextMenu = BuildContextMenu();
         Loaded += async (_, _) => { ConfigureNativeWindow(); await LoadRainmeterViewAsync(root); };
-        Closed += (_, _) => _closing = true;
+        Closed += (_, _) =>
+        {
+            _closing = true;
+            try { _webView?.Dispose(); } catch { /* WebView2 may already be tearing down. */ }
+        };
         LocationChanged += (_, _) => SaveBounds();
         SizeChanged += (_, _) => SaveBounds();
     }
@@ -76,30 +81,47 @@ internal sealed class WidgetWindow : Window
         try
         {
             if (_definition.Kind != WidgetKind.Rainmeter || string.IsNullOrWhiteSpace(_definition.PackageDirectory)) throw new InvalidOperationException("Not a Rainmeter widget.");
+            var entry = Path.GetFullPath(Path.Combine(_definition.PackageDirectory, _definition.EntryPoint ?? "index.html"));
+            var packageRoot = Path.GetFullPath(_definition.PackageDirectory) + Path.DirectorySeparatorChar;
+            if (!entry.StartsWith(packageRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(entry))
+                throw new FileNotFoundException("The generated Rainmeter widget entry file is missing.", entry);
+
             var web = new WebView2 { IsHitTestVisible = true };
+            _webView = web;
             web.NavigationStarting += (_, args) => { if (!IsAllowedLocalUri(args.Uri)) args.Cancel = true; };
-            web.CoreWebView2InitializationCompleted += (_, _) =>
+            web.NavigationCompleted += (_, args) =>
             {
-                if (web.CoreWebView2 is null) return;
-                web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-                web.CoreWebView2.Settings.AreDevToolsEnabled = false;
-                web.CoreWebView2.Settings.IsStatusBarEnabled = false;
-                web.CoreWebView2.Settings.IsZoomControlEnabled = false;
-                web.CoreWebView2.Settings.AreHostObjectsAllowed = false;
-                web.CoreWebView2.Settings.IsGeneralAutofillEnabled = false;
-                web.CoreWebView2.Settings.IsPasswordAutosaveEnabled = false;
-                var entry = Path.Combine(_definition.PackageDirectory, _definition.EntryPoint ?? "index.html");
-                web.CoreWebView2.Navigate(new Uri(entry).AbsoluteUri);
+                if (_closing) return;
+                if (args.IsSuccess) root.Children.Remove(_status);
+                else _status.Text = "This Rainmeter skin could not be displayed. Native scripts and plugins are not supported.";
             };
-            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_definition.PackageDirectory, ".webview"), new CoreWebView2EnvironmentOptions("--disable-features=msWebOOUI,msPdfOOUI"));
-            await web.EnsureCoreWebView2Async(environment);
-            root.Children.Remove(_status);
+
+            // Add WebView2 before initialization. A stalled runtime must not leave a separate blank/loading window.
             Grid.SetRow(web, 1); root.Children.Add(web);
+            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_definition.PackageDirectory, ".webview"), new CoreWebView2EnvironmentOptions("--disable-features=msWebOOUI,msPdfOOUI"));
+            var ensureTask = web.EnsureCoreWebView2Async(environment);
+            if (await System.Threading.Tasks.Task.WhenAny(ensureTask, System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(15))) != ensureTask)
+                throw new TimeoutException("WebView2 initialization timed out.");
+            await ensureTask;
+            if (web.CoreWebView2 is null) throw new InvalidOperationException("WebView2 did not initialize.");
+            web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            web.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            web.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            web.CoreWebView2.Settings.IsZoomControlEnabled = false;
+            web.CoreWebView2.Settings.AreHostObjectsAllowed = false;
+            web.CoreWebView2.Settings.IsGeneralAutofillEnabled = false;
+            web.CoreWebView2.Settings.IsPasswordAutosaveEnabled = false;
+            web.CoreWebView2.Navigate(new Uri(entry).AbsoluteUri);
         }
         catch (Exception ex)
         {
             AppLog.Warn($"Rainmeter widget view failed for '{_definition.Id}'.", ex);
-            if (!_closing) _status.Text = "This Rainmeter skin could not be displayed. Native scripts and plugins are not supported.";
+            if (!_closing)
+            {
+                _status.Text = ex is FileNotFoundException
+                    ? "The converted Rainmeter skin entry is missing. Re-import the skin."
+                    : "This Rainmeter skin could not be displayed. Native scripts and plugins are not supported.";
+            }
         }
     }
 

@@ -73,4 +73,18 @@
     <SolidColorBrush x:Key="Bd_22262E" Color="#22262E" />
     <SolidColorBrush x:Key="Bd_3E4655" Color="#3E4655" />
     <SolidColorBrush x:Key="Bd_C9CED8" Color="#C9CED8" />
+    <!-- Semantic aliases used by the refreshed controls. -->
+    <SolidColorBrush x:Key="AccentLineBrush" Color="#AFC8FF" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#243149" />
+    <SolidColorBrush x:Key="AccentSoftBorderBrush" Color="#40567F" />
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#242832" />
+    <SolidColorBrush x:Key="BorderDefaultBrush" Color="#3A4252" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#566073" />
+    <SolidColorBrush x:Key="SurfaceCardBrush" Color="#111318" />
+    <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#171A20" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#1F232B" />
+    <SolidColorBrush x:Key="SurfacePressedBrush" Color="#2A2E37" />
+    <SolidColorBrush x:Key="SurfaceInsetBrush" Color="#0E0F13" />
+    <SolidColorBrush x:Key="TextTertiaryBrush" Color="#7D8796" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#3A2024" />
 </ResourceDictionary>
