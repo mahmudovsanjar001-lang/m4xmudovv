@@ -46,9 +46,29 @@ public sealed class WallpaperLibraryStore
 
             return JsonSerializer.Deserialize<LibraryData>(json, JsonOptions) ?? new LibraryData();
         }
-        catch (JsonException) { return new LibraryData(); }
+        catch (JsonException ex)
+        {
+            // Never overwrite a file we could not read without keeping a copy the user can recover from.
+            AppLog.Error("library.json is not valid JSON; a backup is kept and the library starts empty.", ex);
+            BackupCorruptLibrary();
+            return new LibraryData();
+        }
         catch (IOException) { return new LibraryData(); }
         catch (UnauthorizedAccessException) { return new LibraryData(); }
+    }
+
+    private void BackupCorruptLibrary()
+    {
+        try
+        {
+            var backup = $"{_libraryFile}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}";
+            File.Copy(_libraryFile, backup, overwrite: true);
+            AppLog.Warn($"Corrupt library backed up to '{backup}'.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Could not back up the corrupt library.json.", ex);
+        }
     }
 
     public bool Save(IEnumerable<WallpaperItem> wallpapers, IEnumerable<Playlist> playlists)

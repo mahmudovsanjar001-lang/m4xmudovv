@@ -15,6 +15,7 @@ internal sealed class WidgetCatalogService
 {
     private const long MaxArchiveBytes = 50L * 1024 * 1024;
     private const long MaxUncompressedBytes = 200L * 1024 * 1024;
+    private const long MaxIniBytes = 2L * 1024 * 1024;
     private const int MaxEntries = 500;
     private static readonly HashSet<string> RainmeterBlockedExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".exe", ".dll", ".ocx", ".cpl", ".msi", ".com", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".wsh", ".lua", ".py" };
@@ -80,7 +81,9 @@ internal sealed class WidgetCatalogService
             if (!hasSkinIni) return (null, "This RMSKIN contains no Rainmeter skin .ini file (package metadata alone is not a skin).");
 
             var baseName = Path.GetFileNameWithoutExtension(info.Name);
-            var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(packagePath)))[..10].ToLowerInvariant();
+            // Hash the archive as a stream: reading the whole (up to 50 MB) package into memory just to hash it is wasteful.
+            using var packageStream = File.OpenRead(packagePath);
+            var hash = Convert.ToHexString(SHA256.HashData(packageStream))[..10].ToLowerInvariant();
             var safeId = "rmskin." + SanitizeId(baseName) + "." + hash;
             var destination = Path.Combine(_root, safeId);
             if (Directory.Exists(destination)) return (null, "This Rainmeter skin package is already installed.");
@@ -244,7 +247,17 @@ internal sealed class WidgetCatalogService
         catch (Exception ex) { AppLog.Warn($"Could not remove widget '{widget.Id}'.", ex); }
     }
 
-    private static string ReadEntry(ZipArchiveEntry entry) { using var reader = new StreamReader(entry.Open()); return reader.ReadToEnd(); }
+    private static string ReadEntry(ZipArchiveEntry entry)
+    {
+        // A hostile/corrupt package can contain a single multi-hundred-MB .ini; never allocate it on the UI thread.
+        if (entry.Length > MaxIniBytes)
+        {
+            AppLog.Warn($"Ignoring oversized Rainmeter .ini entry '{entry.FullName}' ({entry.Length} bytes).");
+            return string.Empty;
+        }
+        using var reader = new StreamReader(entry.Open());
+        return reader.ReadToEnd();
+    }
     private static bool IsSafeId(string id)
     {
         return id.Length >= 3 && id.All(ch => char.IsLetterOrDigit(ch) || ch is '.' or '-' or '_') && !id.Contains("..", StringComparison.Ordinal);

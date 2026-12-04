@@ -71,7 +71,9 @@ def main() -> None:
     assert "BuildRainmeterWidgetHtml" in catalog and "Native Rainmeter code was not executed" in catalog
     assert 'Only Rainmeter .rmskin packages can be imported as widgets.' in catalog
     assert "WidgetKind.Rainmeter" in window and "NavigationStarting" in window and "IsAllowedLocalUri" in window
-    assert "StartsWith(\"builtin.\"" in manager and "_definitions.ContainsKey" in manager
+    # Built-in widget state is pruned, but states for temporarily undiscoverable RMSKIN packages must be kept
+    # (pruning by _definitions.ContainsKey lost positions when a package directory was briefly unreadable).
+    assert "StartsWith(\"builtin.\"" in manager and "_definitions.ContainsKey" not in manager
     assert "public enum WidgetKind" in models and "Rainmeter" in models and "Html" not in models
     assert "*.rmskin" in collections and "*.zip" not in collections
     assert "Import .RMSKIN" in xaml and "Rainmeter" in xaml

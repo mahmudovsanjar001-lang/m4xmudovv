@@ -24,7 +24,9 @@ internal sealed class WidgetManager : IDisposable
         // The Widgets page is Rainmeter-only now. Do not restore states from the removed
         // built-in/HTML/ZIP implementations, but keep valid RMSKIN placement settings.
         _settings.WidgetStates.RemoveAll(state => state.WidgetId.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase));
-        _settings.WidgetStates.RemoveAll(state => !_definitions.ContainsKey(state.WidgetId));
+        // Do NOT prune states for ids that are missing right now: a temporarily locked/unreadable package
+        // directory (AV scan, network profile) would otherwise lose the user's saved position/size/lock state.
+        // Remove() deletes the state when the user actually removes a widget.
         _fullscreenTimer.Tick += (_, _) => UpdateFullscreenState();
     }
 

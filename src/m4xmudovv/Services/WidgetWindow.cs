@@ -18,6 +18,7 @@ internal sealed class WidgetWindow : Window
     private readonly WidgetInstanceState _state;
     private readonly Border _surface;
     private readonly TextBlock _status;
+    private WebView2? _web;
     private bool _closing;
 
     public WidgetWindow(WidgetDefinition definition, WidgetInstanceState state)
@@ -52,7 +53,13 @@ internal sealed class WidgetWindow : Window
         _surface.Child = root; Content = _surface;
         ContextMenu = BuildContextMenu();
         Loaded += async (_, _) => { ConfigureNativeWindow(); await LoadRainmeterViewAsync(root); };
-        Closed += (_, _) => _closing = true;
+        Closed += (_, _) =>
+        {
+            _closing = true;
+            // Each hide/show creates a new WidgetWindow; release its WebView2 (and browser process) explicitly.
+            try { _web?.Dispose(); } catch (Exception) { }
+            _web = null;
+        };
         LocationChanged += (_, _) => SaveBounds();
         SizeChanged += (_, _) => SaveBounds();
     }
@@ -77,6 +84,7 @@ internal sealed class WidgetWindow : Window
         {
             if (_definition.Kind != WidgetKind.Rainmeter || string.IsNullOrWhiteSpace(_definition.PackageDirectory)) throw new InvalidOperationException("Not a Rainmeter widget.");
             var web = new WebView2 { IsHitTestVisible = true };
+            _web = web;
             web.NavigationStarting += (_, args) => { if (!IsAllowedLocalUri(args.Uri)) args.Cancel = true; };
             web.CoreWebView2InitializationCompleted += (_, _) =>
             {
@@ -93,6 +101,7 @@ internal sealed class WidgetWindow : Window
             };
             var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_definition.PackageDirectory, ".webview"), new CoreWebView2EnvironmentOptions("--disable-features=msWebOOUI,msPdfOOUI"));
             await web.EnsureCoreWebView2Async(environment);
+            if (_closing) return;   // Closed already disposed the control while WebView2 was initializing
             root.Children.Remove(_status);
             Grid.SetRow(web, 1); root.Children.Add(web);
         }
