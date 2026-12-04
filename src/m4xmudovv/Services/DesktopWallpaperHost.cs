@@ -30,8 +30,7 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
     // them prevents one attempt from clearing/rebuilding the renderer windows of another one.
     private readonly SemaphoreSlim _applyGate = new(1, 1);
     private readonly string _convertedDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "m4xmudovv",
+        AppPaths.DataRoot,
         "wallpapers");
 
     public bool IsVideoWallpaperRunning => _video.IsRunning || _html.IsRunning;

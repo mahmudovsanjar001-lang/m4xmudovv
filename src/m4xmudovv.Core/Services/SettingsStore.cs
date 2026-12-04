@@ -23,8 +23,7 @@ public sealed class SettingsStore
     public SettingsStore(string? filePath = null)
     {
         _file = filePath ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "m4xmudovv",
+            AppPaths.DataRoot,
             "settings.json");
     }
 

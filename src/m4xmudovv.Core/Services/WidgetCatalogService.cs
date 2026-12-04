@@ -19,7 +19,7 @@ public sealed class WidgetCatalogService
     private const int MaxEntries = 500;
     private static readonly HashSet<string> RainmeterBlockedExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".exe", ".dll", ".ocx", ".cpl", ".msi", ".com", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".wsh", ".lua", ".py" };
-    private readonly string _root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "m4xmudovv", "Widgets");
+    private readonly string _root = Path.Combine(AppPaths.DataRoot, "Widgets");
 
     public WidgetCatalogService() => Directory.CreateDirectory(_root);
 

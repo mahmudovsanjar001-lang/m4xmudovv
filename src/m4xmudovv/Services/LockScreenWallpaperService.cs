@@ -29,7 +29,7 @@ internal static class LockScreenWallpaperService
     private static readonly string[] NativeExtensions = [".jpg", ".jpeg", ".png", ".bmp"];
 
     private static string UserFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "m4xmudovv", "LockScreen");
+        AppPaths.DataRoot, "LockScreen");
 
     private static string SharedFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "m4xmudovv", "LockScreen");

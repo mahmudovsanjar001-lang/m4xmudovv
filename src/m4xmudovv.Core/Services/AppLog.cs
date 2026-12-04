@@ -5,7 +5,7 @@ using System.Text;
 namespace m4xmudovv.Services;
 
 /// <summary>
-/// Small thread-safe file logger: %LOCALAPPDATA%\m4xmudovv\logs\m4xmudovv.log (rotated at ~1 MB to .old).
+/// Small thread-safe file logger: &lt;data&gt;/m4xmudovv/logs/m4xmudovv.log (rotated at ~1 MB to .old).
 /// Logging can never throw into the application.
 /// </summary>
 public static class AppLog
@@ -14,8 +14,7 @@ public static class AppLog
     private static readonly object Gate = new();
 
     public static string LogPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "m4xmudovv",
+        AppPaths.DataRoot,
         "logs",
         "m4xmudovv.log");
 

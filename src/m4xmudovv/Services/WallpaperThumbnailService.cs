@@ -32,8 +32,7 @@ public sealed class WallpaperThumbnailService
     };
 
     private readonly string _cacheRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "m4xmudovv",
+        AppPaths.DataRoot,
         "thumbnails");
 
     private volatile ThumbnailQuality _quality = ThumbnailQuality.Balanced;
@@ -194,7 +193,7 @@ public sealed class WallpaperThumbnailService
             var bitmap = await capture;
             if (bitmap is null) return null;
 
-            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "m4xmudovv", "frames");
+            var folder = Path.Combine(AppPaths.DataRoot, "frames");
             Directory.CreateDirectory(folder);
             var target = Path.Combine(folder, $"frame-{Guid.NewGuid():N}.png");
             await Task.Run(() =>

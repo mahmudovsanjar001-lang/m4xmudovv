@@ -21,8 +21,7 @@ public sealed class LibraryData
 public sealed class WallpaperLibraryStore
 {
     private readonly string _libraryFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "m4xmudovv",
+        AppPaths.DataRoot,
         "library.json");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
