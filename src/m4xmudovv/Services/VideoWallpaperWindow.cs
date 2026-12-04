@@ -256,8 +256,10 @@ internal sealed class VideoWallpaperWindow : Window
                 _player.Scale = 0;
                 break;
             case WallpaperFitMode.Fit:
+                // Keep the file's own aspect ratio; LibVLC letterboxes/pillarboxes inside the monitor-sized HWND.
+                // Setting AspectRatio to the monitor ratio here would behave exactly like Stretch and distort video.
                 _player.CropGeometry = string.Empty;
-                _player.AspectRatio = ratio;
+                _player.AspectRatio = null;
                 _player.Scale = 0;
                 break;
             case WallpaperFitMode.Stretch:

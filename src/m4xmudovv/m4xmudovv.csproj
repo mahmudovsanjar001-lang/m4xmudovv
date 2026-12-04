@@ -29,6 +29,9 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- WFAC010: WPF reads Per-Monitor-V2 DPI awareness from app.manifest; WinForms is only used for the
+         tray NotifyIcon, so the WinForms high-DPI configuration warning does not apply. -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- WPF + WinForms in one project: drop the implicit global usings that would make Application, MessageBox,

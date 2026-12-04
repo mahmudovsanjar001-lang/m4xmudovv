@@ -88,9 +88,13 @@ internal sealed class VideoWallpaperHost
         try
         {
             var engine = VideoWallpaperWindow.GetEngine(useHardwareDecoding);
+            // Keep this attempt's windows in a local list: the shared _windows list may be cleared by Stop while
+            // the ready/game-health awaits are in flight, and results must stay aligned with their windows.
+            var attemptWindows = new List<VideoWallpaperWindow>();
             foreach (var monitor in monitors)
             {
                 var window = new VideoWallpaperWindow(path, monitor, targets, options, engine);
+                attemptWindows.Add(window);
                 _windows.Add(window);
                 window.Show();
             }
@@ -98,7 +102,7 @@ internal sealed class VideoWallpaperHost
             if (layout.IsRaisedDesktop)
                 EnsureWorkerWZOrder(layout);
 
-            var all = Task.WhenAll(_windows.Select(window => window.Ready));
+            var all = Task.WhenAll(attemptWindows.Select(window => window.Ready));
             var finished = await Task.WhenAny(all, Task.Delay(OpenTimeout, cancellationToken));
             cancellationToken.ThrowIfCancellationRequested();
             if (!ReferenceEquals(finished, all))
@@ -111,13 +115,13 @@ internal sealed class VideoWallpaperHost
             var results = await all;
             var failures = new List<string>();
             var survivors = new List<VideoWallpaperWindow>();
-            for (var i = 0; i < _windows.Count; i++)
+            for (var i = 0; i < attemptWindows.Count; i++)
             {
-                if (results[i] is null) survivors.Add(_windows[i]);
+                if (results[i] is null) survivors.Add(attemptWindows[i]);
                 else
                 {
-                    failures.Add($"monitor {_windows[i].Monitor.Id}: {results[i]}");
-                    _windows[i].Stop();
+                    failures.Add($"monitor {attemptWindows[i].Monitor.Id}: {results[i]}");
+                    attemptWindows[i].Stop();
                 }
             }
             _windows.Clear();

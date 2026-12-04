@@ -26,6 +26,9 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
 
     private readonly VideoWallpaperHost _video = new();
     private readonly HtmlWallpaperHost _html = new();
+    // Playlist rotation, "restore last wallpaper" and the Apply button can all request an apply at once. Serialising
+    // them prevents one attempt from clearing/rebuilding the renderer windows of another one.
+    private readonly SemaphoreSlim _applyGate = new(1, 1);
     private readonly string _convertedDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "m4xmudovv",
@@ -35,21 +38,29 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
 
     public async Task<WallpaperApplyResult> ApplyAsync(WallpaperItem wallpaper, WallpaperApplyOptions options, CancellationToken cancellationToken = default)
     {
-        AppLog.Info($"ApplyAsync: title='{wallpaper.Title}' type={wallpaper.Type} path='{wallpaper.FilePath}'");
-        if (string.IsNullOrWhiteSpace(wallpaper.FilePath))
-            return WallpaperApplyResult.FailWithLog($"“{wallpaper.Title}” has no file path stored in the library.");
+        await _applyGate.WaitAsync(cancellationToken);
+        try
+        {
+            AppLog.Info($"ApplyAsync: title='{wallpaper.Title}' type={wallpaper.Type} path='{wallpaper.FilePath}'");
+            if (string.IsNullOrWhiteSpace(wallpaper.FilePath))
+                return WallpaperApplyResult.FailWithLog($"“{wallpaper.Title}” has no file path stored in the library.");
 
-        if (wallpaper.Type == WallpaperType.Video)
-        {
-            _html.Stop();
-            return await _video.StartAsync(wallpaper.FilePath, wallpaper.Title, options, cancellationToken);
+            if (wallpaper.Type == WallpaperType.Video)
+            {
+                _html.Stop();
+                return await _video.StartAsync(wallpaper.FilePath, wallpaper.Title, options, cancellationToken);
+            }
+            if (wallpaper.Type == WallpaperType.Html)
+            {
+                _video.Stop();
+                return await _html.StartAsync(wallpaper.FilePath, wallpaper.Title, cancellationToken);
+            }
+            return await ApplyImageAsync(wallpaper, options, cancellationToken);
         }
-        if (wallpaper.Type == WallpaperType.Html)
+        finally
         {
-            _video.Stop();
-            return await _html.StartAsync(wallpaper.FilePath, wallpaper.Title, cancellationToken);
+            _applyGate.Release();
         }
-        return await ApplyImageAsync(wallpaper, options, cancellationToken);
     }
 
     private async Task<WallpaperApplyResult> ApplyImageAsync(WallpaperItem wallpaper, WallpaperApplyOptions options, CancellationToken cancellationToken)

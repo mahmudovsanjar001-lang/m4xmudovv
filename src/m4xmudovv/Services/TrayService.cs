@@ -33,8 +33,6 @@ public sealed class TrayService : IDisposable
     /// <summary>Right-click on the tray icon; arguments are the pointer position in physical screen pixels.</summary>
     public event Action<int, int>? ContextRequested;
     public event Action? OpenRequested;
-    public event Action? SettingsRequested;
-    public event Action? ExitRequested;
 
     public bool Visible
     {

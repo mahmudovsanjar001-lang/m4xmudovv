@@ -114,8 +114,6 @@ public partial class MainWindow : Window
         _settingsVm.ErrorRaised += message => MessageBox.Show(this, message, "m4xmudovv", MessageBoxButton.OK, MessageBoxImage.Warning);
         _tray.OpenRequested += () => Dispatcher.BeginInvoke(new Action(ShowFromTray));
         _tray.ContextRequested += (x, y) => Dispatcher.BeginInvoke(new Action(() => ShowTrayMenu(x, y)));
-        _tray.SettingsRequested += () => Dispatcher.BeginInvoke(new Action(() => { ShowFromTray(); ShowSettingsPage(); }));
-        _tray.ExitRequested += () => Dispatcher.BeginInvoke(new Action(ExitApplication));
         SystemEvents.SessionSwitch += SystemEvents_SessionSwitch;
 
         ApplyPlaybackDefaults();
@@ -201,20 +199,29 @@ public partial class MainWindow : Window
     private async void MainWindow_OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= MainWindow_OnLoaded;
-        _widgetManager.RestoreEnabledWidgets();
-        if (_wallpapers.Count == 0)
+        try
         {
-            StatusText.Text = "Ready to preview";
-            return;
+            _widgetManager.RestoreEnabledWidgets();
+            if (_wallpapers.Count == 0)
+            {
+                StatusText.Text = "Ready to preview";
+                return;
+            }
+            var startupTimer = System.Diagnostics.Stopwatch.StartNew();
+            // The desktop wallpaper comes first: it does not need thumbnails, so it must not wait for them.
+            var restoreTask = RestoreLastAppliedWallpaperAsync();
+            AppLog.Info($"Startup phase: wallpaper restore dispatched at {startupTimer.ElapsedMilliseconds} ms after window Loaded.");
+            await PrepareLibraryUiAsync();
+            await restoreTask;
+            AppLog.Info($"Startup phase: library preparation and wallpaper restore completed in {startupTimer.ElapsedMilliseconds} ms.");
+            if (!_lifetime.IsCancellationRequested) StatusText.Text = "Ready to preview";
         }
-        var startupTimer = System.Diagnostics.Stopwatch.StartNew();
-        // The desktop wallpaper comes first: it does not need thumbnails, so it must not wait for them.
-        var restoreTask = RestoreLastAppliedWallpaperAsync();
-        AppLog.Info($"Startup phase: wallpaper restore dispatched at {startupTimer.ElapsedMilliseconds} ms after window Loaded.");
-        await PrepareLibraryUiAsync();
-        await restoreTask;
-        AppLog.Info($"Startup phase: library preparation and wallpaper restore completed in {startupTimer.ElapsedMilliseconds} ms.");
-        if (!_lifetime.IsCancellationRequested) StatusText.Text = "Ready to preview";
+        catch (OperationCanceledException) { }   // the window is closing
+        catch (Exception ex)
+        {
+            AppLog.Error("Startup preparation failed.", ex);
+            if (!_lifetime.IsCancellationRequested) StatusText.Text = "Some library items could not be prepared; see the log for details.";
+        }
     }
 
     private bool _libraryUiPrepared;
@@ -758,7 +765,10 @@ public partial class MainWindow : Window
             }
 
             if (attempt < attempts)
-                await Task.Delay(Math.Min(250 * attempt, 1000), _lifetime.Token);
+            {
+                try { await Task.Delay(Math.Min(250 * attempt, 1000), _lifetime.Token); }
+                catch (OperationCanceledException) { return; }
+            }
         }
 
         AppLog.Warn($"Wallpaper restore did not succeed after {attempts} attempt(s); it can be retried from the tray.");
@@ -1211,6 +1221,9 @@ public partial class MainWindow : Window
         // background; the window, its selection and its thumbnails are prepared when it is opened from the tray.
         _inTray = true;
         UpdateTrayVisibility();
+        // Loaded never fires when the window stays hidden, so enabled widgets must be restored here too.
+        // WidgetManager.Show skips ids that are already open, so the later Loaded call is harmless.
+        _widgetManager.RestoreEnabledWidgets();
         if (_wallpapers.Count > 0)
             Dispatcher.BeginInvoke(new Action(async () => await RestoreLastAppliedWallpaperAsync()), DispatcherPriority.Normal);
     }

@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using m4xmudovv.Services;
 
 namespace m4xmudovv;
@@ -11,10 +13,21 @@ public partial class App : Application
     private SettingsService? _settingsService;
     private ThemeService? _themeService;
     private MainWindow? _mainWindow;
+    private bool _reportedUnhandledUiException;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // A single failing async-void handler or timer tick must not silently terminate the whole app.
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            AppLog.Error("Unhandled application exception.", args.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppLog.Error("Unobserved task exception.", args.Exception);
+            args.SetObserved();
+        };
+
         var startupTimer = Stopwatch.StartNew();
         AppLog.Info("Startup phase: WPF application initialized.");
 
@@ -66,6 +79,27 @@ public partial class App : Application
         if (settings.StartMinimizedToTray || startedFromWindows) _mainWindow.StartInTray();
         else _mainWindow.Show();
         AppLog.Info($"Startup phase: tray/window requested at {startupTimer.ElapsedMilliseconds} ms.");
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        AppLog.Error("Unhandled UI exception.", e.Exception);
+        if (!_reportedUnhandledUiException)
+        {
+            _reportedUnhandledUiException = true;
+            try
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred. The application will try to keep running.\n\n" +
+                    $"Details were written to:\n{AppLog.LogPath}",
+                    "m4xmudovv", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (Exception)
+            {
+                // Never let the error dialog itself crash the handler.
+            }
+        }
+        e.Handled = true;   // keep the tray/wallpaper alive; the failure is logged and reported once
     }
 
     protected override void OnExit(ExitEventArgs e)

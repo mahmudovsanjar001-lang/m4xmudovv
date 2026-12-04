@@ -45,6 +45,7 @@ public sealed class SettingsService
         catch (JsonException) { settings = new AppSettings(); }
         catch (IOException) { settings = new AppSettings(); }
         catch (UnauthorizedAccessException) { settings = new AppSettings(); }
+        catch (NotSupportedException) { settings = new AppSettings(); }
         settings.Sanitize();
         return settings;
     }
@@ -70,5 +71,11 @@ public sealed class SettingsService
         }
         catch (IOException) { return false; }
         catch (UnauthorizedAccessException) { return false; }
+        // A hand-edited value or a non-finite number must never crash the debounce timer or shutdown path.
+        catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException)
+        {
+            AppLog.Error("settings.json could not be serialized; settings were not saved.", ex);
+            return false;
+        }
     }
 }

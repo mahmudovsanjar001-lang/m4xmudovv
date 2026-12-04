@@ -88,8 +88,13 @@ public sealed class AppSettings
         if (!Enum.IsDefined(Theme)) Theme = AppTheme.Dark;
         if (!Enum.IsDefined(ThumbnailQuality)) ThumbnailQuality = ThumbnailQuality.Balanced;
         if (!Enum.IsDefined(LastCategory)) LastCategory = LibraryCategory.All;
-        if (WindowWidth < 0 || double.IsNaN(WindowWidth)) WindowWidth = 0;
-        if (WindowHeight < 0 || double.IsNaN(WindowHeight)) WindowHeight = 0;
+        // NaN/Infinity cannot be written to JSON (System.Text.Json throws), and the defaults for the window
+        // position are NaN until the window has actually been moved. RestoreWindowBounds only uses these when
+        // WindowWidth/Height are large enough, so normalising the position to 0 is safe and keeps settings savable.
+        if (!double.IsFinite(WindowLeft)) WindowLeft = 0;
+        if (!double.IsFinite(WindowTop)) WindowTop = 0;
+        WindowWidth = double.IsFinite(WindowWidth) ? Math.Clamp(WindowWidth, 0, 100000) : 0;
+        WindowHeight = double.IsFinite(WindowHeight) ? Math.Clamp(WindowHeight, 0, 100000) : 0;
         LastFitMode = LastFitMode is "Fit" or "Stretch" or "Center" or "Span" ? LastFitMode : "Fill";
         LastAppliedFitMode = LastAppliedFitMode is "Fit" or "Stretch" or "Center" or "Span" ? LastAppliedFitMode : "Fill";
         PlaylistIntervalMinutes = PlaylistIntervalMinutes is 5 or 15 or 30 or 60 ? PlaylistIntervalMinutes : 15;

@@ -63,6 +63,8 @@ internal sealed class HtmlWallpaperWindow : Window
     {
         if (_stopped) return;
         _stopped = true;
+        // Unblock a start that is still waiting for navigation; the host treats the text as a failure detail.
+        _ready.TrySetResult("the HTML wallpaper window was stopped before navigation completed");
         try { _webView.Stop(); } catch (Exception) { }
         try { _webView.Dispose(); } catch (Exception) { }
         try { if (IsVisible) Close(); } catch (InvalidOperationException) { }
@@ -82,6 +84,8 @@ internal sealed class HtmlWallpaperWindow : Window
         try
         {
             await _webView.EnsureCoreWebView2Async();
+            // Stop() may have disposed the control while WebView2 was initializing.
+            if (_stopped || _webView.CoreWebView2 is null) return;
             _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
@@ -99,6 +103,7 @@ internal sealed class HtmlWallpaperWindow : Window
 
     private void WebView_NavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
+        if (_stopped) return;
         if (e.IsSuccess)
         {
             AppLog.Info($"[{_monitor.Id}] WebView2 HTML navigation completed successfully.");

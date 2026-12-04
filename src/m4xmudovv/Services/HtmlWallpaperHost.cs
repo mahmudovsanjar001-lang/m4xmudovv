@@ -40,13 +40,16 @@ internal sealed class HtmlWallpaperHost
 
         try
         {
+            // Local per-attempt list: Stop() can clear _windows while the WebView2 ready await is in flight.
+            var attemptWindows = new List<HtmlWallpaperWindow>();
             foreach (var monitor in monitors)
             {
                 var window = new HtmlWallpaperWindow(path, monitor, targets);
+                attemptWindows.Add(window);
                 _windows.Add(window);
                 window.Show();
             }
-            var all = Task.WhenAll(_windows.Select(window => window.Ready));
+            var all = Task.WhenAll(attemptWindows.Select(window => window.Ready));
             var finished = await Task.WhenAny(all, Task.Delay(OpenTimeout, cancellationToken));
             cancellationToken.ThrowIfCancellationRequested();
             if (!ReferenceEquals(finished, all))
@@ -55,13 +58,13 @@ internal sealed class HtmlWallpaperHost
             var results = await all;
             var failures = new List<string>();
             var survivors = new List<HtmlWallpaperWindow>();
-            for (var i = 0; i < _windows.Count; i++)
+            for (var i = 0; i < attemptWindows.Count; i++)
             {
-                if (results[i] is null) survivors.Add(_windows[i]);
+                if (results[i] is null) survivors.Add(attemptWindows[i]);
                 else
                 {
-                    failures.Add($"monitor {_windows[i].Monitor.Id}: {results[i]}");
-                    _windows[i].Stop();
+                    failures.Add($"monitor {attemptWindows[i].Monitor.Id}: {results[i]}");
+                    attemptWindows[i].Stop();
                 }
             }
             _windows.Clear();

@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using m4xmudovv.Services;
 
 namespace m4xmudovv.ViewModels;
 
@@ -47,6 +48,7 @@ public sealed class AsyncRelayCommand : ICommand
         _running = true;
         CommandManager.InvalidateRequerySuggested();
         try { await _execute(); }
+        catch (Exception ex) { AppLog.Error("An asynchronous command failed.", ex); }
         finally
         {
             _running = false;
