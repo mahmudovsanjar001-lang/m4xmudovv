@@ -66,6 +66,9 @@ def main() -> None:
     models = (source / "Models/WidgetModels.cs").read_text(encoding="utf-8")
     collections = (source / "MainWindow.Collections.cs").read_text(encoding="utf-8")
     xaml = (source / "MainWindow.xaml").read_text(encoding="utf-8")
+    settings = (source / "Services/AppSettings.cs").read_text(encoding="utf-8")
+    settings_vm = (source / "ViewModels/SettingsViewModel.cs").read_text(encoding="utf-8")
+    main_window = (source / "MainWindow.xaml.cs").read_text(encoding="utf-8")
 
     assert "ImportRainmeterSkin" in catalog and "RainmeterBlockedExtensions" in catalog
     assert "BuildRainmeterWidgetHtml" in catalog and "Native Rainmeter code was not executed" in catalog
@@ -75,7 +78,10 @@ def main() -> None:
     assert "public enum WidgetKind" in models and "Rainmeter" in models and "Html" not in models
     assert "*.rmskin" in collections and "*.zip" not in collections
     assert "Import .RMSKIN" in xaml and "Rainmeter" in xaml
-    print("Rainmeter-only widget security, migration and lifecycle tests: PASS")
+    assert "SnowEffectEnabled" in settings and "SnowEffectEnabled" in settings_vm
+    assert 'x:Name="SnowCanvas"' in xaml and 'IsHitTestVisible="False"' in xaml
+    assert "SnowTimer_OnTick" in main_window and "UpdateSnowfallActivity" in main_window
+    print("Rainmeter and Snow Effect security, migration, lifecycle and settings tests: PASS")
 
 
 if __name__ == "__main__":

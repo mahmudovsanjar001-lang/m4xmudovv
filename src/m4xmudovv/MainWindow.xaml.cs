@@ -118,9 +118,10 @@ public partial class MainWindow : Window
         Activated += (_, _) =>
         {
             UpdateBackgroundState();
+            UpdateSnowfallActivity();
             if (_page == AppPage.Settings) _settingsVm.RefreshStartupState();   // it may have been changed in Task Manager meanwhile
         };
-        Deactivated += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); };
+        Deactivated += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); UpdateSnowfallActivity(); };
         StateChanged += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); UpdateSnowfallActivity(); CaptureWindowBounds(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) _boundsReady = true; UpdateBackgroundState(); UpdateSnowfallActivity(); };
         LocationChanged += (_, _) => CaptureWindowBounds();
