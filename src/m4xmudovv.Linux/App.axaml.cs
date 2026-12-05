@@ -59,7 +59,10 @@ public partial class App : Application
                 window.SaveBoundsNow();
                 wallpaperHost.Shutdown();
                 settingsService.Flush();
-                _tray?.Dispose();
+                // The tray icon is deliberately not disposed here: Avalonia's Linux status-notifier item tears
+                // down its D-Bus connection asynchronously, and a message arriving after the dispatcher has
+                // stopped throws on a thread-pool thread and takes the process down with it. The process is
+                // exiting anyway, which closes the connection and removes the icon.
                 _tray = null;
             };
         }

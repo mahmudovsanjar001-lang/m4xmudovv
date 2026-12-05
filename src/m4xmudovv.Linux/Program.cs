@@ -12,11 +12,12 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // Two copies would fight over library.json/settings.json and show two tray icons.
+        // Two copies would fight over library.json/settings.json and show two tray icons. The mutex is scoped to
+        // a process session on Unix, so a copy started in another session also asks the running one to surface.
         Instance = new SingleInstance("m4xmudovv.linux");
-        if (!Instance.IsFirst)
+        if (!Instance.IsFirst || Instance.TrySignalRunningInstance())
         {
-            Instance.SignalFirstInstance();
+            if (!Instance.IsFirst) Instance.SignalFirstInstance();
             Instance.Dispose();
             Instance = null;
             return 0;

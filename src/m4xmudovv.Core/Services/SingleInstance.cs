@@ -77,6 +77,29 @@ public sealed class SingleInstance : IDisposable
         }
     }
 
+    /// <summary>
+    /// Asks an already-running copy to show its window and returns true when one answered. Named mutexes on Unix
+    /// are scoped to a process session, so a copy started in another session (<c>setsid</c>, <c>systemd-run</c>,
+    /// a launcher that daemonises) still sees itself as first. The signal socket is session-independent, so it
+    /// is the fallback authority there. A stale socket from a crash fails to connect and is ignored.
+    /// </summary>
+    public bool TrySignalRunningInstance()
+    {
+        if (!IsFirst || _showSignal is not null || _socketPath is null) return false;
+
+        try
+        {
+            using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            socket.Connect(new UnixDomainSocketEndPoint(_socketPath));
+            socket.Send([1]);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Calls <paramref name="onSignal"/> (on a thread-pool thread) whenever another launch is attempted.</summary>
     public void ListenForSignal(Action onSignal)
     {
