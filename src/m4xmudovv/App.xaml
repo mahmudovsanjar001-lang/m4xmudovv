@@ -11,12 +11,14 @@
 
         <local:NullToVisibilityConverter x:Key="NullToVisibilityConverter" />
 
-        <!-- Icon font: Segoe Fluent Icons (Windows 11) with Segoe MDL2 Assets fallback (Windows 10). -->
-        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <!-- Icon font: Segoe Fluent Icons (Windows 11) with Segoe MDL2 Assets fallback (Windows 10).
+             Noto/DejaVu are last-resort fallbacks for Wine, where a font list that resolves to nothing makes
+             WPF fail fast while measuring text. On Windows the first family always wins, so nothing changes there. -->
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets, Noto Sans Symbols, Noto Sans, DejaVu Sans</FontFamily>
 
         <!-- Text fonts: Segoe UI Variable on Windows 11, plain Segoe UI on Windows 10 (WPF falls through the list). -->
-        <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
-        <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI Variable Text, Segoe UI</FontFamily>
+        <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Noto Sans, DejaVu Sans</FontFamily>
+        <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI Variable Text, Segoe UI, Noto Sans, DejaVu Sans</FontFamily>
 
         <!-- Type scale. Keyed styles only (see the note below about implicit TextBlock styles). -->
         <Style x:Key="PageTitle" TargetType="TextBlock">
@@ -659,7 +661,7 @@
         <!-- ===== Wallpaper / playlist card menus ===== -->
         <!-- The three-dot button in a card footer: borderless, same icon colour as before, subtle hover. -->
         <Style x:Key="CardMenuButton" TargetType="Button" BasedOn="{StaticResource ChromeButton}">
-            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontFamily" Value="Segoe UI, Noto Sans, DejaVu Sans" />
             <Setter Property="FontSize" Value="18" />
             <Setter Property="Foreground" Value="{DynamicResource Fg_C9CED8}" />
             <Setter Property="Width" Value="30" />
@@ -672,7 +674,7 @@
             <Setter Property="OverridesDefaultStyle" Value="True" />
             <!-- A ContextMenu inherits font values from the element it opens from. Some of those buttons use the icon font,
                  which has no letters (menu text showed as empty boxes), so the text font is set explicitly here. -->
-            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontFamily" Value="Segoe UI, Noto Sans, DejaVu Sans" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="FontStyle" Value="Normal" />
@@ -692,7 +694,7 @@
         <!-- Menu entry: icon + label. Tag="Danger" colours a destructive entry. -->
         <Style x:Key="CardMenuItem" TargetType="MenuItem">
             <Setter Property="OverridesDefaultStyle" Value="True" />
-            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontFamily" Value="Segoe UI, Noto Sans, DejaVu Sans" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="FontStyle" Value="Normal" />
