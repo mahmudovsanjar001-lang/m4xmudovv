@@ -11,7 +11,11 @@ using m4xmudovv.ViewModels;
 
 namespace m4xmudovv.Linux.ViewModels;
 
-public sealed class MainViewModel : ObservableObject
+/// <summary>
+/// Avalonia counterpart of the WPF main window. The class is split into partial files that mirror the
+/// Windows files (core / navigation / collections / settings / about) so the two shells stay in sync.
+/// </summary>
+public sealed partial class MainViewModel : ObservableObject
 {
     private readonly LinuxSettingsService _settingsService;
     private readonly AppSettings _settings;
@@ -19,10 +23,11 @@ public sealed class MainViewModel : ObservableObject
     private readonly WallpaperLibraryStore _libraryStore;
     private readonly ILinuxWallpaperHost _host;
     private readonly WallpaperImportService _importService = new();
-    private readonly LinuxThumbnailService _thumbnailService = new();
+    internal readonly LinuxThumbnailService ThumbnailService = new();
 
     private WallpaperItem? _selectedWallpaper;
-    private string _statusText = "Ready";
+    private Playlist? _selectedPlaylist;
+    private string _statusText = "Ready to preview";
     private bool _isBusy;
 
     public MainViewModel(
@@ -35,26 +40,47 @@ public sealed class MainViewModel : ObservableObject
         _libraryStore = libraryStore;
         _host = wallpaperHost;
 
-        var library = _libraryStore.Load();
-        _library = library;
-        Wallpapers = new ObservableCollection<WallpaperItem>(library.Wallpapers);
+        _library = _libraryStore.Load();
+        Wallpapers = new ObservableCollection<WallpaperItem>(_library.Wallpapers);
+        Playlists = new ObservableCollection<Playlist>(_library.Playlists);
+        VisibleWallpapers = new ObservableCollection<WallpaperItem>();
+        Favorites = new ObservableCollection<WallpaperItem>();
+        PlaylistWallpapers = new ObservableCollection<WallpaperItem>();
         Capabilities = wallpaperHost.Capabilities;
 
         ApplyCommand = new AsyncRelayCommand(ApplySelectedAsync);
         StopCommand = new AsyncRelayCommand(StopAsync);
         RemoveCommand = new RelayCommand(RemoveSelected, () => _selectedWallpaper is not null);
         CheckUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
+        ToggleFavoriteCommand = new RelayCommand(ToggleSelectedFavorite, () => _selectedWallpaper is not null);
+        PreviewCommand = new RelayCommand(() => StatusText = _selectedWallpaper is null
+            ? "Select a wallpaper first."
+            : $"Previewing “{_selectedWallpaper.Title}” in the details panel.");
+
+        BuildNavigation();
+        BuildSettingsBindings();
+        BuildCollections();
+        BuildAbout();
 
         if (_settings.LastSelectedPath is { } last)
             _selectedWallpaper = Wallpapers.FirstOrDefault(item => SamePath(item.FilePath, last));
         _selectedWallpaper ??= Wallpapers.FirstOrDefault();
-        // The command was created before the initial selection, so its CanExecute must be refreshed once.
-        ((RelayCommand)RemoveCommand).RaiseCanExecuteChanged();
+        foreach (var wallpaper in Wallpapers) wallpaper.IsActive = ReferenceEquals(wallpaper, _selectedWallpaper);
+
+        RebuildVisibleWallpapers();
+        RebuildFavorites();
+        RebuildPlaylists();
+        RefreshCounts();
+        ShowWallpapers(silent: true);
     }
 
     public AppSettings Settings => _settingsService.Settings;
 
     public ObservableCollection<WallpaperItem> Wallpapers { get; }
+    public ObservableCollection<WallpaperItem> VisibleWallpapers { get; }
+    public ObservableCollection<WallpaperItem> Favorites { get; }
+    public ObservableCollection<Playlist> Playlists { get; }
+    public ObservableCollection<WallpaperItem> PlaylistWallpapers { get; }
 
     public LinuxCapabilities Capabilities { get; }
 
@@ -73,42 +99,46 @@ public sealed class MainViewModel : ObservableObject
             _selectedWallpaper = value;
             _settings.LastSelectedPath = value?.FilePath;
             _settingsService.ScheduleSave();
+            foreach (var wallpaper in Wallpapers) wallpaper.IsActive = ReferenceEquals(wallpaper, value);
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasSelection));
-            OnPropertyChanged(nameof(HasNoSelection));
             OnPropertyChanged(nameof(IsSelectedVideo));
             OnPropertyChanged(nameof(SelectedTitle));
             OnPropertyChanged(nameof(SelectedPath));
             OnPropertyChanged(nameof(SelectedType));
+            OnPropertyChanged(nameof(SelectedTypeLine));
+            OnPropertyChanged(nameof(SelectedResolution));
+            OnPropertyChanged(nameof(SelectedDuration));
+            OnPropertyChanged(nameof(SelectedFileSize));
+            OnPropertyChanged(nameof(IsSelectedFavorite));
             ((RelayCommand)RemoveCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)ToggleFavoriteCommand).RaiseCanExecuteChanged();
+            _ = RefreshMetadataAsync(value);
         }
     }
 
     public bool HasSelection => _selectedWallpaper is not null;
-    public bool HasNoSelection => _selectedWallpaper is null;
 
-    /// <summary>Volume, speed and sound only apply to video wallpapers; images ignore them.</summary>
     public bool IsSelectedVideo => _selectedWallpaper?.Type == WallpaperType.Video;
 
-    public string LibraryCount => Wallpapers.Count switch
-    {
-        0 => "No wallpapers yet",
-        1 => "1 wallpaper",
-        _ => $"{Wallpapers.Count} wallpapers"
-    };
-
-    public bool IsLibraryEmpty => Wallpapers.Count == 0;
-
-    public bool HasWallpapers => Wallpapers.Count > 0;
-
     public string SelectedTitle => _selectedWallpaper?.Title ?? "No wallpaper selected";
-    public string SelectedPath => _selectedWallpaper?.FilePath ?? "Add a video, image or HTML file to get started.";
+    public string SelectedPath => _selectedWallpaper?.FilePath ?? "Import a wallpaper to begin";
     public string SelectedType => _selectedWallpaper?.TypeLabel ?? string.Empty;
+    public string SelectedTypeLine => _selectedWallpaper?.Type switch
+    {
+        WallpaperType.Video => "LOCAL VIDEO · ready for playback",
+        WallpaperType.Html => "LOCAL HTML · preview unavailable on Linux",
+        WallpaperType.Image => "LOCAL IMAGE · static preview",
+        _ => "Import a wallpaper to begin"
+    };
+    public string SelectedResolution => _selectedMetadata.Resolution;
+    public string SelectedDuration => _selectedMetadata.Duration;
+    public string SelectedFileSize => _selectedMetadata.FileSize;
 
     public string StatusText
     {
         get => _statusText;
-        private set { if (_statusText == value) return; _statusText = value; OnPropertyChanged(); }
+        set { if (_statusText == value) return; _statusText = value; OnPropertyChanged(); }
     }
 
     public bool IsBusy
@@ -117,15 +147,16 @@ public sealed class MainViewModel : ObservableObject
         private set { if (_isBusy == value) return; _isBusy = value; OnPropertyChanged(); }
     }
 
-    public string[] FitModes { get; } = ["Fill", "Fit", "Stretch", "Center"];
+    public string[] FitModes { get; } = ["Fill", "Fit", "Stretch", "Center", "Span across monitors"];
 
     public string SelectedFitMode
     {
         get => Settings.LastFitMode is "Fit" or "Stretch" or "Center" or "Span" ? Settings.LastFitMode : "Fill";
         set
         {
-            if (Settings.LastFitMode == value) return;
-            Settings.LastFitMode = value;
+            var normalized = value == "Span across monitors" ? "Span" : value;
+            if (Settings.LastFitMode == normalized) return;
+            Settings.LastFitMode = normalized;
             _settingsService.ScheduleSave();
             OnPropertyChanged();
         }
@@ -140,8 +171,13 @@ public sealed class MainViewModel : ObservableObject
             Settings.DefaultVolume = Math.Clamp(value, 0, 1);
             _settingsService.ScheduleSave();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(VolumeText));
+            OnPropertyChanged(nameof(DefaultVolumePercent));
+            OnPropertyChanged(nameof(DefaultVolumeText));
         }
     }
+
+    public string VolumeText => $"{Math.Round(Settings.DefaultVolume * 100)}%";
 
     public double Speed
     {
@@ -152,31 +188,7 @@ public sealed class MainViewModel : ObservableObject
             Settings.DefaultSpeed = Math.Clamp(value, 0.25, 4);
             _settingsService.ScheduleSave();
             OnPropertyChanged();
-        }
-    }
-
-    public bool SoundEnabled
-    {
-        get => Settings.DesktopWallpaperSoundEnabled;
-        set
-        {
-            if (Settings.DesktopWallpaperSoundEnabled == value) return;
-            Settings.DesktopWallpaperSoundEnabled = value;
-            _settingsService.ScheduleSave();
-            OnPropertyChanged();
-        }
-    }
-
-    /// <summary>An XDG autostart entry, the Linux equivalent of "Start with Windows".</summary>
-    public bool StartWithSystem
-    {
-        get => LinuxAutostart.IsEnabled;
-        set
-        {
-            if (LinuxAutostart.SetEnabled(value)) StatusText = value
-                ? "m4xmudovv will start with your desktop."
-                : "m4xmudovv will not start automatically.";
-            OnPropertyChanged();
+            OnPropertyChanged(nameof(DefaultSpeedTag));
         }
     }
 
@@ -184,14 +196,16 @@ public sealed class MainViewModel : ObservableObject
     public AsyncRelayCommand ApplyCommand { get; }
     public AsyncRelayCommand StopCommand { get; }
     public AsyncRelayCommand CheckUpdatesCommand { get; }
+    public RelayCommand ToggleFavoriteCommand { get; }
+    public RelayCommand PreviewCommand { get; }
 
     public async Task InitializeAsync()
     {
+        await RefreshMetadataAsync(_selectedWallpaper);
         foreach (var item in Wallpapers) _ = LoadThumbnailAsync(item);
-        if (Wallpapers.Count == 0) { StatusText = "Add a wallpaper to begin."; return; }
+        foreach (var playlist in Playlists) RefreshPlaylistCover(playlist);
 
-        // Restore the wallpaper that was applied before the last quit, like the Windows app does.
-        if (Settings.LastAppliedWallpaperPath is { } lastPath)
+        if (Settings.RestoreAppState && Settings.LastAppliedWallpaperPath is { } lastPath)
         {
             var item = Wallpapers.FirstOrDefault(w => SamePath(w.FilePath, lastPath));
             if (item is not null && File.Exists(item.FilePath))
@@ -213,11 +227,17 @@ public sealed class MainViewModel : ObservableObject
             _ = LoadThumbnailAsync(item);
             added++;
         }
-        if (added == 0) { StatusText = "Those files are already in the library."; return; }
+
+        if (added == 0)
+        {
+            StatusText = "Those files are already in the library.";
+            return;
+        }
+
         SaveLibrary();
-        OnPropertyChanged(nameof(LibraryCount));
-        OnPropertyChanged(nameof(IsLibraryEmpty));
-        OnPropertyChanged(nameof(HasWallpapers));
+        RebuildVisibleWallpapers();
+        RebuildFavorites();
+        RefreshCounts();
         SelectedWallpaper ??= Wallpapers[^1];
         StatusText = $"Added {added} wallpaper{(added == 1 ? "" : "s")}.";
         await Task.CompletedTask;
@@ -225,7 +245,11 @@ public sealed class MainViewModel : ObservableObject
 
     private async Task ApplySelectedAsync()
     {
-        if (_selectedWallpaper is null) { StatusText = "Select a wallpaper first."; return; }
+        if (_selectedWallpaper is null)
+        {
+            StatusText = "Select a wallpaper first.";
+            return;
+        }
         await ApplyAsync(_selectedWallpaper, announce: true);
     }
 
@@ -238,7 +262,7 @@ public sealed class MainViewModel : ObservableObject
             var options = new WallpaperApplyOptions(
                 WallpaperApplyOptions.ParseFitMode(Settings.LastFitMode),
                 Settings.DefaultSpeed,
-                Settings.DesktopWallpaperSoundEnabled ? Settings.DefaultVolume : 0);
+                Settings.MutePreviewsByDefault ? 0 : Settings.DefaultVolume);
 
             StatusText = $"Applying “{item.Title}”…";
             var result = await _host.ApplyAsync(item, options);
@@ -246,6 +270,7 @@ public sealed class MainViewModel : ObservableObject
 
             if (result.Success)
             {
+                foreach (var wallpaper in Wallpapers) wallpaper.IsActive = ReferenceEquals(wallpaper, item);
                 Settings.LastAppliedWallpaperPath = item.FilePath;
                 Settings.LastAppliedFitMode = Settings.LastFitMode;
                 Settings.LastAppliedSpeed = Settings.DefaultSpeed;
@@ -268,9 +293,10 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             await _host.StopAsync();
+            foreach (var wallpaper in Wallpapers) wallpaper.IsActive = false;
             Settings.LastAppliedWallpaperPath = null;
             _settingsService.ScheduleSave();
-            StatusText = "Video wallpaper playback stopped. A static desktop image stays until you change it.";
+            StatusText = "Wallpaper playback stopped. A static desktop image stays until you change it.";
         }
         finally { IsBusy = false; }
     }
@@ -280,20 +306,32 @@ public sealed class MainViewModel : ObservableObject
         if (_selectedWallpaper is null) return;
         var removed = _selectedWallpaper;
         Wallpapers.Remove(removed);
-        OnPropertyChanged(nameof(LibraryCount));
-        OnPropertyChanged(nameof(IsLibraryEmpty));
-        OnPropertyChanged(nameof(HasWallpapers));
-        SelectedWallpaper = Wallpapers.FirstOrDefault();
+        foreach (var playlist in Playlists)
+        {
+            if (playlist.Contains(removed.FilePath))
+            {
+                playlist.Items.RemoveAll(path => SamePath(path, removed.FilePath));
+                playlist.RaiseContentChanged();
+            }
+        }
         if (SamePath(Settings.LastAppliedWallpaperPath ?? string.Empty, removed.FilePath))
             Settings.LastAppliedWallpaperPath = null;
+
         SaveLibrary();
+        RebuildVisibleWallpapers();
+        RebuildFavorites();
+        RebuildPlaylists();
+        RefreshCounts();
+        SelectedWallpaper = Wallpapers.FirstOrDefault();
         StatusText = $"Removed “{removed.Title}” from the library.";
     }
 
     private async Task CheckForUpdatesAsync()
     {
         var version = typeof(MainViewModel).Assembly.GetName().Version ?? new Version(3, 3, 2);
-        StatusText = await UpdateChecker.CheckAsync(Settings.UpdateFeedUrl, version);
+        var message = await UpdateChecker.CheckAsync(Settings.UpdateFeedUrl, version);
+        UpdateStatusText = message;
+        StatusText = message;
     }
 
     private async Task LoadThumbnailAsync(WallpaperItem item)
@@ -301,10 +339,11 @@ public sealed class MainViewModel : ObservableObject
         if (item.Thumbnail is not null) return;
         try
         {
-            var bitmap = await _thumbnailService.LoadAsync(item);
+            var bitmap = await ThumbnailService.LoadAsync(item);
             if (bitmap is null) return;
             item.Thumbnail = bitmap;
-            if (ReferenceEquals(item, _selectedWallpaper)) OnPropertyChanged(nameof(SelectedWallpaper));
+            foreach (var playlist in Playlists.Where(p => p.Contains(item.FilePath)))
+                RefreshPlaylistCover(playlist);
         }
         catch (Exception ex)
         {
@@ -312,9 +351,9 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    private void SaveLibrary() => _libraryStore.Save(Wallpapers, _library.Playlists);
+    internal void SaveLibrary() => _libraryStore.Save(Wallpapers, Playlists);
 
-    private static bool SamePath(string a, string b)
+    internal static bool SamePath(string a, string b)
     {
         if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b)) return false;
         try

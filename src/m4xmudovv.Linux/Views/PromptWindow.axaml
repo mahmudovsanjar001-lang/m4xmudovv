@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="m4xmudovv.Linux.Views.PromptWindow"
+        Title="m4xmudovv"
+        Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1">
+  <Border CornerRadius="14" Background="{DynamicResource CanvasBrush}"
+          BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" Padding="24">
+    <StackPanel>
+      <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold" />
+      <TextBlock x:Name="MessageText" FontSize="12.5" Foreground="{DynamicResource MutedBrush}"
+                 TextWrapping="Wrap" Margin="0,8,0,0" />
+      <Border x:Name="InputFrame" Classes="inputFrame" Margin="0,16,0,0" Padding="12,4">
+        <TextBox x:Name="ValueBox" FontSize="14" VerticalContentAlignment="Center" MinHeight="36" />
+      </Border>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <Button x:Name="CancelButton" Content="Cancel" Height="38" Padding="18,0" Margin="0,0,8,0"
+                Click="Cancel_OnClick" />
+        <Button x:Name="ConfirmButton" Classes="primary" Height="38" Padding="18,0"
+                Click="Confirm_OnClick" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

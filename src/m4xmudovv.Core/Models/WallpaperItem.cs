@@ -69,6 +69,8 @@ public sealed class WallpaperItem : INotifyPropertyChanged
         WallpaperType.Html => "HTML",
         _ => "IMAGE"
     };
+    [JsonIgnore] public bool IsVideo => Type == WallpaperType.Video;
+    [JsonIgnore] public bool IsHtml => Type == WallpaperType.Html;
     public string DurationLabel { get; init; } = string.Empty;
 
     private bool _isFavorite;

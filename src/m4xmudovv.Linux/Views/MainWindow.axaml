@@ -1,314 +1,1307 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="using:Avalonia.Data.Converters"
         x:Class="m4xmudovv.Linux.Views.MainWindow"
-        Title="m4xmudovv — Live Wallpaper"
-        Width="1180" Height="760"
-        MinWidth="920" MinHeight="600"
-        Background="#0B0C0F"
+        Title="m4xmudovv"
+        Width="1440" Height="900" MinWidth="1120" MinHeight="680"
+        FontFamily="Cantarell"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        WindowStartupLocation="CenterScreen"
         Icon="avares://m4xmudovv.Linux/Assets/m4xmudovv-logo.png">
 
-  <Window.Styles>
-    <!-- Brand palette mirrors src/m4xmudovv/Themes/Dark.xaml so both shells look like one product. -->
-    <Style Selector="TextBlock.title">
-      <Setter Property="FontSize" Value="20" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="#F5F7FA" />
-    </Style>
-    <Style Selector="TextBlock.h1">
-      <Setter Property="FontSize" Value="22" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="#F5F7FA" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-    <Style Selector="TextBlock.section">
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="#F5F7FA" />
-    </Style>
-    <Style Selector="TextBlock.caption">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="#8B919E" />
-    </Style>
-    <Style Selector="TextBlock.body">
-      <Setter Property="Foreground" Value="#C9CED8" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-    <Style Selector="TextBlock.status">
-      <Setter Property="Foreground" Value="#C9CED8" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="FontSize" Value="12" />
-    </Style>
+  <Window.Resources>
+    <!-- ============================================================
+         Wallpaper card — a 1:1 port of WallpaperCardTemplate in
+         src/m4xmudovv/MainWindow.xaml (232 × 184, 132 px image).
+         ============================================================ -->
+    <DataTemplate x:Key="WallpaperCardTemplate">
+      <Border Width="232" Height="184" Margin="0,0,14,14" Classes="card"
+              Classes.active="{Binding IsActive}" Cursor="Hand"
+              Tapped="WallpaperCard_OnTapped">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="132" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
 
+          <Grid Grid.Row="0">
+            <Border CornerRadius="13,13,0,0" Background="{DynamicResource Bg_090A0D}" />
+            <Border CornerRadius="13,13,0,0">
+              <Border.Background>
+                <ImageBrush Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+              </Border.Background>
+            </Border>
+            <Border CornerRadius="13,13,0,0" Background="{DynamicResource Bg_151A23}"
+                    IsVisible="{Binding Thumbnail, Converter={x:Static conv:ObjectConverters.IsNull}}" />
+            <TextBlock Text="{Binding TypeLabel}" FontSize="10" FontWeight="SemiBold"
+                       Foreground="{DynamicResource Fg_9AA3B2}" HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       IsVisible="{Binding Thumbnail, Converter={x:Static conv:ObjectConverters.IsNull}}" />
+
+            <!-- Bottom scrim keeps the badges readable on bright thumbnails. -->
+            <Border Height="60" VerticalAlignment="Bottom" IsHitTestVisible="False">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Color="#00000000" Offset="0" />
+                  <GradientStop Color="#99000000" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left"
+                        VerticalAlignment="Bottom" Margin="10" IsHitTestVisible="False">
+              <Border Width="26" Height="26" CornerRadius="13" Background="#8C000000"
+                      BorderBrush="#33FFFFFF" BorderThickness="1" Margin="0,0,8,0"
+                      IsVisible="{Binding IsVideo}">
+                <PathIcon Data="{StaticResource IconPlay}" Width="11" Height="11"
+                          Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <Border Background="#8C000000" BorderBrush="#26FFFFFF" BorderThickness="1"
+                      CornerRadius="8" Padding="8,3" VerticalAlignment="Center">
+                <TextBlock Text="{Binding TypeLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="#F5F7FA" />
+              </Border>
+            </StackPanel>
+
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Padding="8,3"
+                    CornerRadius="8" Background="#F5F7FA" IsHitTestVisible="False"
+                    IsVisible="{Binding IsActive}">
+              <TextBlock Text="Active" FontSize="10.5" FontWeight="SemiBold" Foreground="#0B0C0F" />
+            </Border>
+          </Grid>
+
+          <Grid Grid.Row="1" Margin="14,0,8,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="{Binding Title}" ToolTip.Tip="{Binding Title}"
+                       FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="cardMenu" Click="CardMenu_OnClick"
+                    ToolTip.Tip="More actions">
+              <PathIcon Data="{StaticResource IconMore}" Width="16" Height="16" />
+            </Button>
+          </Grid>
+        </Grid>
+      </Border>
+    </DataTemplate>
+
+    <!-- ============================================================
+         Playlist card — a 1:1 port of PlaylistCardTemplate.
+         ============================================================ -->
+    <DataTemplate x:Key="PlaylistCardTemplate">
+      <Border Width="232" Height="184" Margin="0,0,14,14" Classes="card"
+              Cursor="Hand" Tapped="PlaylistCard_OnTapped">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="132" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+
+          <Grid Grid.Row="0">
+            <Border CornerRadius="13,13,0,0" Background="{DynamicResource Bg_090A0D}" />
+            <Border CornerRadius="13,13,0,0">
+              <Border.Background>
+                <ImageBrush Source="{Binding Cover}" Stretch="UniformToFill" />
+              </Border.Background>
+            </Border>
+            <Border CornerRadius="13,13,0,0" Background="{DynamicResource Bg_151A23}"
+                    IsVisible="{Binding Cover, Converter={x:Static conv:ObjectConverters.IsNull}}" />
+            <PathIcon Data="{StaticResource IconPlaylist}" Width="32" Height="32"
+                      Foreground="{DynamicResource Fg_9AA3B2}" HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      IsVisible="{Binding Cover, Converter={x:Static conv:ObjectConverters.IsNull}}" />
+
+            <Border Height="60" VerticalAlignment="Bottom" IsHitTestVisible="False">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Color="#00000000" Offset="0" />
+                  <GradientStop Color="#99000000" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+            <Border Background="#8C000000" BorderBrush="#26FFFFFF" BorderThickness="1"
+                    CornerRadius="8" Padding="8,3" HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom" Margin="10" IsHitTestVisible="False">
+              <TextBlock Text="{Binding CountText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#F5F7FA" />
+            </Border>
+          </Grid>
+
+          <Grid Grid.Row="1" Margin="14,0,8,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}"
+                       FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="cardMenu" Click="PlaylistMenu_OnClick"
+                    ToolTip.Tip="Playlist actions">
+              <PathIcon Data="{StaticResource IconMore}" Width="16" Height="16" />
+            </Button>
+          </Grid>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Window.Styles>
+    <!-- Card surface: matches SurfaceCardBrush + hover/active triggers on Windows. -->
     <Style Selector="Border.card">
-      <Setter Property="Background" Value="#111318" />
-      <Setter Property="BorderBrush" Value="#1E222A" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="14" />
-      <Setter Property="Padding" Value="16" />
+      <Setter Property="ClipToBounds" Value="True" />
     </Style>
-    <Style Selector="Border.inset">
-      <Setter Property="Background" Value="#171A20" />
-      <Setter Property="BorderBrush" Value="#242832" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="12" />
+    <Style Selector="Border.card:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SurfaceCardHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
     </Style>
-    <Style Selector="Border.pill">
-      <Setter Property="Background" Value="#171A20" />
-      <Setter Property="BorderBrush" Value="#242832" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="999" />
-      <Setter Property="Padding" Value="12,6" />
-      <Setter Property="VerticalAlignment" Value="Center" />
+    <Style Selector="Border.card.active">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentLineBrush}" />
     </Style>
-
-    <Style Selector="Button">
-      <Setter Property="Background" Value="#1F232B" />
-      <Setter Property="BorderBrush" Value="#2A303B" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="#E6E9EF" />
-      <Setter Property="Padding" Value="14,8" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="FontSize" Value="13" />
-    </Style>
-    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#252A33" />
-      <Setter Property="BorderBrush" Value="#3A4252" />
-    </Style>
-    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#171A20" />
-      <Setter Property="BorderBrush" Value="#242832" />
-    </Style>
-    <Style Selector="Button.primary">
-      <Setter Property="Background" Value="#DDE6FF" />
-      <Setter Property="BorderBrush" Value="#DDE6FF" />
-      <Setter Property="Foreground" Value="#101216" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#FFFFFF" />
-      <Setter Property="BorderBrush" Value="#FFFFFF" />
-    </Style>
-    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#C9D8FF" />
-      <Setter Property="BorderBrush" Value="#C9D8FF" />
-    </Style>
-    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#2A303B" />
-      <Setter Property="BorderBrush" Value="#2A303B" />
-      <Setter Property="Opacity" Value="0.55" />
-    </Style>
-    <Style Selector="Button.primary:disabled">
-      <Setter Property="Foreground" Value="#8B919E" />
-    </Style>
-
-    <Style Selector="ListBoxItem">
-      <Setter Property="Padding" Value="6" />
-      <Setter Property="Margin" Value="0,1" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#171A20" />
-    </Style>
-    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#1F232B" />
-    </Style>
-    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#252A33" />
-    </Style>
-
-    <Style Selector="CheckBox">
-      <Setter Property="Foreground" Value="#C9CED8" />
-      <Setter Property="FontSize" Value="13" />
-    </Style>
-    <Style Selector="ComboBox">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="MinHeight" Value="34" />
-    </Style>
-    <Style Selector="Slider">
-      <Setter Property="MinHeight" Value="32" />
+    <Style Selector="Button.chrome.close">
+      <Setter Property="Width" Value="42" />
     </Style>
   </Window.Styles>
 
-  <Grid RowDefinitions="Auto,*,Auto" Margin="20">
-    <!-- Header -->
-    <Grid ColumnDefinitions="Auto,*,Auto">
-      <Border Width="42" Height="42" CornerRadius="12" ClipToBounds="True" Background="#050608">
-        <Image Source="avares://m4xmudovv.Linux/Assets/m4xmudovv-logo.png"
-               Width="42" Height="42" Stretch="UniformToFill" />
-      </Border>
-      <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="2">
-        <TextBlock Text="m4xmudovv" Classes="title" />
-        <TextBlock Text="Live wallpaper for the Linux desktop" Classes="caption" />
-      </StackPanel>
-      <Border Grid.Column="2" Classes="pill">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Border Width="8" Height="8" CornerRadius="4" Background="#DDE6FF" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding CapabilitySummary}" Classes="caption" VerticalAlignment="Center" />
-        </StackPanel>
-      </Border>
-    </Grid>
+  <Border x:Name="WindowSurface" CornerRadius="14" Background="{DynamicResource CanvasBrush}" ClipToBounds="True">
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="236" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="388" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="44" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
 
-    <!-- Content -->
-    <Grid Grid.Row="1" ColumnDefinitions="400,*" Margin="0,18,0,0">
-      <!-- Library -->
-      <Border Classes="card">
-        <Grid RowDefinitions="Auto,*,Auto">
-          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
-            <StackPanel VerticalAlignment="Center" Spacing="1">
-              <TextBlock Text="Library" Classes="section" />
-              <TextBlock Text="{Binding LibraryCount}" Classes="caption" />
-            </StackPanel>
-            <Button Grid.Column="1" Content="Add files" Classes="primary"
-                    Click="AddFiles_OnClick" Margin="0,0,8,0" />
-            <Button Grid.Column="2" Content="Remove" Command="{Binding RemoveCommand}" />
-          </Grid>
+      <!-- ============================ Sidebar ============================ -->
+      <Border Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource SurfaceSidebarBrush}"
+              BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0"
+              CornerRadius="14,0,0,14">
+        <Grid Margin="12,0,12,18">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
 
-          <Panel Grid.Row="1">
-            <ListBox ItemsSource="{Binding Wallpapers}"
-                     SelectedItem="{Binding SelectedWallpaper, Mode=TwoWay}"
-                     Background="Transparent" BorderThickness="0" Padding="0"
-                     IsVisible="{Binding HasWallpapers}">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Grid ColumnDefinitions="96,*" Height="64">
-                    <Border Width="96" Height="56" CornerRadius="8" Background="#0E0F13"
-                            ClipToBounds="True" VerticalAlignment="Center">
-                      <Panel>
-                        <TextBlock Text="{Binding TypeLabel}" Classes="caption"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
-                      </Panel>
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="12,0,8,0" Spacing="2" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#F5F7FA"
-                                 TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding TypeLabel}" Classes="caption" />
-                    </StackPanel>
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-
-            <!-- Empty library state -->
-            <StackPanel IsVisible="{Binding IsLibraryEmpty}" Spacing="8" Margin="8,24"
-                        HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="260">
-              <Border Width="56" Height="56" CornerRadius="16" Background="#171A20"
-                      BorderBrush="#242832" BorderThickness="1" HorizontalAlignment="Center">
-                <TextBlock Text="+" FontSize="26" Foreground="#8B919E"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <!-- Brand: app icon tile + wordmark. Also the window drag handle. -->
+          <Border Grid.Row="0" Background="Transparent" Padding="6,48,0,26"
+                  PointerPressed="TitleBar_OnPointerPressed">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="38" Height="38" CornerRadius="11" ClipToBounds="True"
+                      Background="#000000" BorderBrush="{DynamicResource BorderDefaultBrush}"
+                      BorderThickness="1">
+                <Image Source="avares://m4xmudovv.Linux/Assets/m4xmudovv-logo.png"
+                       Stretch="UniformToFill" />
               </Border>
-              <TextBlock Text="Your library is empty" Foreground="#F5F7FA" FontWeight="SemiBold"
-                         HorizontalAlignment="Center" />
-              <TextBlock Text="Add images, videos or HTML files to get started."
-                         Classes="caption" TextAlignment="Center" TextWrapping="Wrap" />
+              <TextBlock Text="M4XMUDOVV" FontSize="16" FontWeight="Bold" Margin="12,0,0,0"
+                         VerticalAlignment="Center" />
             </StackPanel>
-          </Panel>
+          </Border>
 
-          <TextBlock Grid.Row="2" Classes="caption" Margin="0,12,0,0" TextWrapping="Wrap"
-                     Text="Images, videos and HTML files are supported where the desktop allows it." />
+          <StackPanel Grid.Row="1">
+            <TextBlock Classes="sectionCaption" Text="LIBRARY" Margin="14,0,0,8" />
+            <Button Classes="nav" Classes.active="{Binding IsWallpapersPage}" Height="42"
+                    Margin="0,0,0,4" ToolTip.Tip="Wallpapers"
+                    Command="{Binding NavigateWallpapersCommand}">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Data="{StaticResource IconImage}" />
+                <TextBlock Text="Wallpapers" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsFavoritesPage}" Height="42"
+                    Margin="0,0,0,4" ToolTip.Tip="Favorites"
+                    Command="{Binding NavigateFavoritesCommand}">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Data="{StaticResource IconHeart}" />
+                <TextBlock Text="Favorites" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsPlaylistsPage}" Height="42"
+                    ToolTip.Tip="Playlists" Command="{Binding NavigatePlaylistsCommand}">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Data="{StaticResource IconPlaylist}" />
+                <TextBlock Text="Playlists" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <StackPanel Grid.Row="2">
+            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,0,8,12" />
+            <Button Classes="nav" Classes.active="{Binding IsSettingsPage}" Height="42"
+                    Margin="0,0,0,4" ToolTip.Tip="Settings"
+                    Command="{Binding NavigateSettingsCommand}">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Data="{StaticResource IconSettings}" />
+                <TextBlock Text="Settings" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsAboutPage}" Height="42"
+                    ToolTip.Tip="About" Command="{Binding NavigateAboutCommand}">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Data="{StaticResource IconInfo}" />
+                <TextBlock Text="About" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
         </Grid>
       </Border>
 
-      <!-- Detail -->
-      <Border Grid.Column="1" Classes="card" Margin="16,0,0,0" Padding="0">
-        <Grid RowDefinitions="*,Auto">
-          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                        Padding="18,18,18,8">
-            <StackPanel Spacing="14">
-            <!-- Preview -->
-            <Border Height="210" CornerRadius="12" Background="#050608"
-                    BorderBrush="#1E222A" BorderThickness="1" ClipToBounds="True">
-              <Panel>
-                <TextBlock Text="Select a wallpaper to preview it" Classes="caption"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           IsVisible="{Binding HasNoSelection}" />
-                <Image Source="{Binding SelectedWallpaper.Thumbnail}" Stretch="Uniform" />
-                <Border Background="#CC0B0C0F" CornerRadius="6" Padding="8,3"
-                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
-                        IsVisible="{Binding HasSelection}">
-                  <TextBlock Text="{Binding SelectedType}" Classes="caption" Foreground="#E6E9EF" />
-                </Border>
-              </Panel>
-            </Border>
+      <!-- ==================== Drag strip + window controls ==================== -->
+      <Grid Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2">
+        <Border Background="Transparent" PointerPressed="TitleBar_OnPointerPressed" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Margin="0,6,10,0">
+          <Button Classes="chrome" Click="Minimize_OnClick" ToolTip.Tip="Minimize">
+            <PathIcon Data="{StaticResource IconMinimize}" Width="12" Height="12" />
+          </Button>
+          <Button Classes="chrome" Click="Maximize_OnClick" ToolTip.Tip="Maximize">
+            <PathIcon Data="{StaticResource IconMaximize}" Width="12" Height="12" />
+          </Button>
+          <Button Classes="chrome close" Click="Close_OnClick" ToolTip.Tip="Close">
+            <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
+          </Button>
+        </StackPanel>
+      </Grid>
 
-            <!-- Title -->
-            <StackPanel Spacing="4" IsVisible="{Binding HasSelection}">
-              <TextBlock Text="{Binding SelectedTitle}" Classes="h1" />
-              <TextBlock Text="{Binding SelectedPath}" Classes="caption" TextWrapping="Wrap" />
-            </StackPanel>
+      <!-- ============================ Library ============================ -->
+      <Grid Grid.Row="1" Grid.Column="1" Margin="24,8,12,14"
+            IsVisible="{Binding IsWallpapersPage}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="44" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="20" />
+        </Grid.RowDefinitions>
 
-            <!-- Desktop wallpaper section -->
-            <Border Classes="inset">
-              <StackPanel Spacing="11">
-                <StackPanel Spacing="3">
-                  <TextBlock Text="Desktop wallpaper" Classes="section" />
-                  <TextBlock Text="{Binding CapabilityDetail}" Classes="caption" TextWrapping="Wrap" />
-                </StackPanel>
-
-                <Grid ColumnDefinitions="72,*">
-                  <TextBlock Text="Fit" Classes="body" VerticalAlignment="Center" />
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding FitModes}"
-                            SelectedItem="{Binding SelectedFitMode, Mode=TwoWay}"
-                            HorizontalAlignment="Stretch" />
-                </Grid>
-
-                <!-- Video-only settings -->
-                <StackPanel Spacing="11" IsVisible="{Binding IsSelectedVideo}">
-                  <Border Height="1" Background="#242832" />
-                  <Grid ColumnDefinitions="72,*,Auto">
-                    <TextBlock Text="Volume" Classes="body" VerticalAlignment="Center" />
-                    <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat={}{0:P0}}"
-                               Classes="caption" VerticalAlignment="Center" Width="42"
-                               TextAlignment="Right" />
-                  </Grid>
-                  <Grid ColumnDefinitions="72,*,Auto">
-                    <TextBlock Text="Speed" Classes="body" VerticalAlignment="Center" />
-                    <Slider Grid.Column="1" Minimum="0.25" Maximum="4" Value="{Binding Speed, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="2" Text="{Binding Speed, StringFormat={}{0:0.00}x}"
-                               Classes="caption" VerticalAlignment="Center" Width="42"
-                               TextAlignment="Right" />
-                  </Grid>
-                  <CheckBox Content="Play sound with video wallpapers"
-                            IsChecked="{Binding SoundEnabled, Mode=TwoWay}" />
-                </StackPanel>
-
-                <Border Height="1" Background="#242832" />
-                <CheckBox Content="Start m4xmudovv with my desktop"
-                          IsChecked="{Binding StartWithSystem, Mode=TwoWay}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-          </ScrollViewer>
-
-          <!-- Actions and status stay visible while the settings above scroll. -->
-          <Border Grid.Row="1" Background="#0F1115" BorderBrush="#1E222A" BorderThickness="0,1,0,0"
-                  CornerRadius="0,0,14,14" Padding="18,14,18,16">
-            <StackPanel Spacing="10">
-              <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button Content="Set as wallpaper" Classes="primary"
-                        Command="{Binding ApplyCommand}" IsEnabled="{Binding HasSelection}" />
-                <Button Content="Stop" Command="{Binding StopCommand}" />
-                <Button Content="Check for updates" Command="{Binding CheckUpdatesCommand}" />
-              </StackPanel>
-
-              <Border Background="#171A20" BorderBrush="#242832" BorderThickness="1"
-                      CornerRadius="10" Padding="12,10">
-                <Grid ColumnDefinitions="3,*">
-                  <Border Background="#DDE6FF" CornerRadius="2" Margin="0,1" />
-                  <TextBlock Grid.Column="1" Margin="10,0,0,0" Classes="status" Text="{Binding StatusText}" />
-                </Grid>
-              </Border>
+        <!-- Search + category filter -->
+        <Grid Grid.Row="0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border Classes="inputFrame">
+            <Grid>
+              <PathIcon Data="{StaticResource IconSearch}" Width="15" Height="15"
+                        Foreground="{DynamicResource Fg_C9CED8}" HorizontalAlignment="Left"
+                        VerticalAlignment="Center" Margin="16,0,0,0" />
+              <TextBox Text="{Binding SearchText, Mode=TwoWay}" Background="Transparent"
+                       BorderThickness="0" FontSize="14" VerticalContentAlignment="Center"
+                       Margin="46,0,12,0" />
+              <TextBlock Text="Search wallpapers…" FontSize="14" Foreground="{DynamicResource Fg_7D8796}"
+                         IsHitTestVisible="False" VerticalAlignment="Center" Margin="50,0,12,0"
+                         IsVisible="{Binding SearchPlaceholderVisible}" />
+            </Grid>
+          </Border>
+          <Border Grid.Column="1" Margin="12,0,0,0" Padding="3" Classes="inset" CornerRadius="12">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Button Classes="chip" Classes.active="{Binding IsAllCategory}" Content="All"
+                      Command="{Binding ShowAllCategoryCommand}" />
+              <Button Classes="chip" Classes.active="{Binding IsImagesCategory}" Content="Images"
+                      Command="{Binding ShowImagesCategoryCommand}" />
+              <Button Classes="chip" Classes.active="{Binding IsVideosCategory}" Content="Videos"
+                      Command="{Binding ShowVideosCategoryCommand}" />
             </StackPanel>
           </Border>
         </Grid>
-      </Border>
-    </Grid>
 
-    <!-- Footer -->
-    <TextBlock Grid.Row="2" Classes="caption" Margin="2,14,2,0" TextWrapping="Wrap"
-               Text="Wallpaper control depends on the running desktop: GNOME, KDE, Hyprland, sway/wlroots and X11 each use a different backend. The badge above shows what this session can do." />
-  </Grid>
+        <Grid Grid.Row="1" Margin="0,18,0,10">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding VisibleWallpapers}"
+                          ItemTemplate="{StaticResource WallpaperCardTemplate}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <Border Classes="card" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center"
+                  VerticalAlignment="Center" MaxWidth="420"
+                  IsVisible="{Binding ShowLibraryEmptyPanel}">
+            <StackPanel>
+              <Border Classes="emptyBadge">
+                <PathIcon Data="{StaticResource IconPlus}" Width="24" Height="24"
+                          Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center"
+                          VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Text="{Binding LibraryEmptyTitle}" FontSize="18" FontWeight="SemiBold"
+                         HorizontalAlignment="Center" Margin="0,16,0,0" />
+              <TextBlock Text="{Binding LibraryEmptyMessage}" FontSize="12"
+                         Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                         TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
+              <Button Classes="primary" Padding="18,10" HorizontalAlignment="Center"
+                      Click="AddFiles_OnClick">
+                <StackPanel Orientation="Horizontal">
+                  <PathIcon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+                  <TextBlock Text="Import wallpaper" FontSize="13" FontWeight="SemiBold"
+                             Margin="10,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+
+      <!-- ===================== Import + details panel ===================== -->
+      <Grid Grid.Row="1" Grid.Column="2" Margin="0,8,18,14"
+            IsVisible="{Binding IsDetailsVisible}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="44" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Button Grid.Row="0" Classes="primary" HorizontalAlignment="Stretch" Height="44"
+                Click="AddFiles_OnClick">
+          <StackPanel Orientation="Horizontal">
+            <PathIcon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+            <TextBlock Text="Import" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Border Grid.Row="1" Margin="0,16,0,0" Background="{DynamicResource SurfacePanelBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="18,18,28,20">
+
+              <!-- Preview -->
+              <Border Height="200" CornerRadius="14" Background="#050608" ClipToBounds="True">
+                <Grid>
+                  <Image Source="{Binding SelectedWallpaper.Thumbnail}" Stretch="UniformToFill"
+                         IsVisible="{Binding SelectedWallpaper.Thumbnail, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="Select a wallpaper to preview" Foreground="#727B8A"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"
+                             TextAlignment="Center" TextWrapping="Wrap" Margin="16"
+                             IsVisible="{Binding SelectedWallpaper.Thumbnail, Converter={x:Static conv:ObjectConverters.IsNull}}" />
+                  <Border Height="52" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                          IsVisible="{Binding SelectedWallpaper.Thumbnail, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                    <Border.Background>
+                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Color="#00000000" Offset="0" />
+                        <GradientStop Color="#CC000000" Offset="1" />
+                      </LinearGradientBrush>
+                    </Border.Background>
+                    <Border Background="#8C000000" BorderBrush="#26FFFFFF" BorderThickness="1"
+                            CornerRadius="8" Padding="8,3" HorizontalAlignment="Left"
+                            VerticalAlignment="Bottom" Margin="10">
+                      <TextBlock Text="Static preview" FontSize="10.5" FontWeight="SemiBold" Foreground="#F5F7FA" />
+                    </Border>
+                  </Border>
+                </Grid>
+              </Border>
+
+              <!-- Title -->
+              <Grid Margin="0,20,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding SelectedTitle}" FontSize="22"
+                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="chrome" Width="36" Height="36"
+                        Command="{Binding ToggleFavoriteCommand}" ToolTip.Tip="Favorite"
+                        IsEnabled="{Binding HasSelection}">
+                  <Panel>
+                    <PathIcon Data="{StaticResource IconHeartOutline}" Width="17" Height="17"
+                              IsVisible="{Binding !IsSelectedFavorite}" />
+                    <PathIcon Data="{StaticResource IconHeart}" Width="17" Height="17"
+                              Foreground="{DynamicResource AccentLineBrush}"
+                              IsVisible="{Binding IsSelectedFavorite}" />
+                  </Panel>
+                </Button>
+                <Button Grid.Column="2" Classes="chrome" Width="36" Height="36"
+                        Click="DetailsMore_OnClick" ToolTip.Tip="More actions">
+                  <PathIcon Data="{StaticResource IconMore}" Width="17" Height="17" />
+                </Button>
+              </Grid>
+              <TextBlock Text="{Binding SelectedTypeLine}" FontSize="12"
+                         Foreground="{DynamicResource MutedBrush}" Margin="0,2,12,0"
+                         TextTrimming="CharacterEllipsis" />
+
+              <!-- Actions -->
+              <Button Classes="primary" Height="44" Margin="0,20,0,0" HorizontalAlignment="Stretch"
+                      Command="{Binding ApplyCommand}" IsEnabled="{Binding HasSelection}">
+                <StackPanel Orientation="Horizontal">
+                  <PathIcon Data="{StaticResource IconImage}" Width="16" Height="16" />
+                  <TextBlock Text="Set as Wallpaper" FontSize="14" FontWeight="SemiBold"
+                             Margin="12,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Height="44" Margin="0,10,0,0" HorizontalAlignment="Stretch"
+                      Command="{Binding PreviewCommand}" IsEnabled="{Binding HasSelection}">
+                <StackPanel Orientation="Horizontal">
+                  <PathIcon Data="{StaticResource IconPlay}" Width="14" Height="14" />
+                  <TextBlock Text="Preview" FontSize="14" FontWeight="SemiBold"
+                             Margin="12,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <!-- Playback controls -->
+              <TextBlock Classes="sectionCaption" Text="PLAYBACK" Margin="2,26,0,10" />
+              <Border Classes="inset">
+                <StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="30" />
+                      <ColumnDefinition Width="96" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <PathIcon Grid.Column="0" Data="{StaticResource IconVolume}" Width="16" Height="16"
+                              Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Volume" FontSize="13"
+                               Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
+                    <Slider Grid.Column="2" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{Binding VolumeText}" FontSize="13"
+                               Foreground="{DynamicResource Fg_E6E9EF}" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" />
+                  </Grid>
+                  <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="30" />
+                      <ColumnDefinition Width="96" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <PathIcon Grid.Column="0" Data="{StaticResource IconSpeed}" Width="16" Height="16"
+                              Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Playback speed" FontSize="13"
+                               Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center"
+                               TextWrapping="Wrap" />
+                    <ComboBox Grid.Column="2" Height="36" SelectedIndex="{Binding SpeedIndex, Mode=TwoWay}">
+                      <ComboBoxItem Content="0.5x" />
+                      <ComboBoxItem Content="0.75x" />
+                      <ComboBoxItem Content="1.0x" />
+                      <ComboBoxItem Content="1.25x" />
+                      <ComboBoxItem Content="1.5x" />
+                      <ComboBoxItem Content="2.0x" />
+                    </ComboBox>
+                  </Grid>
+                  <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="30" />
+                      <ColumnDefinition Width="96" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <PathIcon Grid.Column="0" Data="{StaticResource IconFit}" Width="16" Height="16"
+                              Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Fit mode" FontSize="13"
+                               Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="2" Height="36" SelectedIndex="{Binding FitIndex, Mode=TwoWay}">
+                      <ComboBoxItem Content="Fill" />
+                      <ComboBoxItem Content="Fit" />
+                      <ComboBoxItem Content="Stretch" />
+                      <ComboBoxItem Content="Center" />
+                      <ComboBoxItem Content="Span across monitors" />
+                    </ComboBox>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Details -->
+              <TextBlock Classes="sectionCaption" Text="DETAILS" Margin="2,26,0,10" />
+              <Border Classes="inset">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="100" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0" Grid.Column="0" Classes="metaLabel" Text="Resolution"
+                             Margin="0,0,0,12" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Classes="metaValue"
+                             Text="{Binding SelectedResolution}" Margin="0,0,0,12" />
+                  <TextBlock Grid.Row="1" Grid.Column="0" Classes="metaLabel" Text="Duration"
+                             Margin="0,0,0,12" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Classes="metaValue"
+                             Text="{Binding SelectedDuration}" Margin="0,0,0,12" />
+                  <TextBlock Grid.Row="2" Grid.Column="0" Classes="metaLabel" Text="File size"
+                             Margin="0,0,0,12" />
+                  <TextBlock Grid.Row="2" Grid.Column="1" Classes="metaValue"
+                             Text="{Binding SelectedFileSize}" Margin="0,0,0,12" />
+                  <TextBlock Grid.Row="3" Grid.Column="0" Classes="metaLabel" Text="Path" />
+                  <TextBlock Grid.Row="3" Grid.Column="1" Classes="metaValue"
+                             Text="{Binding SelectedPath}" TextWrapping="Wrap" />
+                </Grid>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+
+      <!-- ============================ Favorites ============================ -->
+      <Grid Grid.Row="1" Grid.Column="1" Margin="24,8,12,14"
+            IsVisible="{Binding IsFavoritesPage}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="20" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,2,0,0">
+          <TextBlock Classes="pageTitle" Text="Favorites" />
+          <TextBlock Classes="pageSubtitle" Text="{Binding FavoritesSubtitle}" />
+        </StackPanel>
+        <Grid Grid.Row="1" Margin="0,18,0,10">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Favorites}"
+                          ItemTemplate="{StaticResource WallpaperCardTemplate}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </ScrollViewer>
+          <Border Classes="card" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center"
+                  VerticalAlignment="Center" MaxWidth="420" IsVisible="{Binding !HasFavorites}">
+            <StackPanel>
+              <Border Classes="emptyBadge">
+                <PathIcon Data="{StaticResource IconHeart}" Width="24" Height="24"
+                          Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center"
+                          VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Text="No favorites yet" FontSize="18" FontWeight="SemiBold"
+                         HorizontalAlignment="Center" Margin="0,16,0,0" />
+              <TextBlock Text="Open the ⋮ menu on any wallpaper and choose Add to Favorites. It will show up here."
+                         FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                         TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
+              <Button Classes="primary" Padding="18,10" HorizontalAlignment="Center"
+                      Command="{Binding NavigateWallpapersCommand}">
+                <StackPanel Orientation="Horizontal">
+                  <PathIcon Data="{StaticResource IconImage}" Width="14" Height="14" />
+                  <TextBlock Text="Browse wallpapers" FontSize="13" FontWeight="SemiBold"
+                             Margin="10,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+
+      <!-- ============================ Playlists ============================ -->
+      <Grid Grid.Row="1" Grid.Column="1" Margin="24,8,12,14"
+            IsVisible="{Binding IsPlaylistsPage}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="20" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0" IsVisible="{Binding IsPlaylistsList}">
+            <TextBlock Classes="pageTitle" Text="Playlists" />
+            <TextBlock Classes="pageSubtitle" Text="{Binding PlaylistsSubtitle}" />
+          </StackPanel>
+          <StackPanel Grid.Column="0" IsVisible="{Binding HasOpenPlaylist}">
+            <Button Content="‹  Playlists" HorizontalAlignment="Left" Height="30" Padding="14,0"
+                    FontSize="12" Margin="0,0,0,8" Click="PlaylistBack_OnClick" />
+            <TextBlock Classes="pageTitle" Text="{Binding OpenPlaylistName}"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="pageSubtitle" Text="{Binding OpenPlaylistSubtitle}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+            <Button Classes="primary" Height="40" Padding="18,0" IsVisible="{Binding IsPlaylistsList}"
+                    Click="NewPlaylist_OnClick">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Data="{StaticResource IconPlus}" Width="13" Height="13" />
+                <TextBlock Text="New playlist" FontSize="13" FontWeight="SemiBold"
+                           Margin="10,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <StackPanel Orientation="Horizontal" IsVisible="{Binding HasOpenPlaylist}">
+              <Button Content="Rename" Height="40" Padding="18,0" Margin="0,0,8,0"
+                      Click="PlaylistRename_OnClick" />
+              <Button Classes="danger" Content="Delete" Height="40" Padding="18,0"
+                      Click="PlaylistDelete_OnClick" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="0,18,0,10">
+          <Grid IsVisible="{Binding IsPlaylistsList}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Playlists}"
+                            ItemTemplate="{StaticResource PlaylistCardTemplate}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+            </ScrollViewer>
+            <Border Classes="card" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" MaxWidth="420" IsVisible="{Binding !HasPlaylists}">
+              <StackPanel>
+                <Border Classes="emptyBadge">
+                  <PathIcon Data="{StaticResource IconPlaylist}" Width="24" Height="24"
+                            Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="No playlists yet" FontSize="18" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,16,0,0" />
+                <TextBlock Text="Create a playlist to group wallpapers, then add wallpapers from their ⋮ menu."
+                           FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                           TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
+                <Button Classes="primary" Padding="18,10" HorizontalAlignment="Center"
+                        Click="NewPlaylist_OnClick">
+                  <StackPanel Orientation="Horizontal">
+                    <PathIcon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+                    <TextBlock Text="Create playlist" FontSize="13" FontWeight="SemiBold"
+                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <Grid IsVisible="{Binding HasOpenPlaylist}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          PointerPressed="PlaylistItems_OnPointerPressed"
+                          PointerMoved="PlaylistItems_OnPointerMoved"
+                          PointerReleased="PlaylistItems_OnPointerReleased">
+              <ItemsControl ItemsSource="{Binding PlaylistWallpapers}"
+                            ItemTemplate="{StaticResource WallpaperCardTemplate}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+            </ScrollViewer>
+            <Border Classes="card" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" MaxWidth="420"
+                    IsVisible="{Binding !HasPlaylistWallpapers}">
+              <StackPanel>
+                <Border Classes="emptyBadge">
+                  <PathIcon Data="{StaticResource IconPlaylist}" Width="24" Height="24"
+                            Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="This playlist is empty" FontSize="18" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,16,0,0" />
+                <TextBlock Text="Open the ⋮ menu on a wallpaper, choose Add to Playlist and switch this playlist on."
+                           FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                           TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,0" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Grid>
+      </Grid>
+
+      <!-- =================== Status line (library pages) =================== -->
+      <Grid Grid.Row="1" Grid.Column="1" VerticalAlignment="Bottom" Height="20"
+            Margin="24,0,12,14" IsHitTestVisible="False"
+            IsVisible="{Binding IsStatusBarVisible}">
+        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                   HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Margin="0,0,110,0" />
+        <TextBlock Text="{Binding ItemCountText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                   HorizontalAlignment="Right" />
+      </Grid>
+
+      <!-- ============================ Settings ============================ -->
+      <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="24,8,18,14"
+            IsVisible="{Binding IsSettingsPage}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+          <TextBlock Classes="pageTitle" Text="Settings" />
+          <TextBlock Classes="pageSubtitle" Text="Changes are applied immediately and saved automatically." />
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Margin="0,6,0,0">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="900" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="0,0,14,28">
+
+            <TextBlock Classes="settingsSectionTitle" Text="General" />
+            <Border Classes="settingsCard">
+              <StackPanel>
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Start with desktop" />
+                    <TextBlock Classes="settingsDesc" Text="Launch m4xmudovv automatically when you sign in to your desktop." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding StartWithDesktop, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Start minimized to tray" />
+                    <TextBlock Classes="settingsDesc" Text="Not available in the Linux shell yet." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="{Binding StartMinimizedToTray, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Minimize to tray when closing" />
+                    <TextBlock Classes="settingsDesc" Text="The close button hides the window to the tray; use Quit in the tray menu to stop the app." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Remember window size and position" />
+                    <TextBlock Classes="settingsDesc" Text="Reopen the window where you left it." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding RememberWindowBounds, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Restore previous state" />
+                    <TextBlock Classes="settingsDesc" Text="Reopen with the wallpaper you last selected." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding RestoreAppState, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Apply wallpaper to lock screen" />
+                    <TextBlock Classes="settingsDesc" Text="Windows only: Linux desktop environments manage the lock screen themselves." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="False" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Classes="settingsTitle" Text="Glass effect" />
+                    <TextBlock Classes="settingsDesc" Text="Windows only: the Linux shell uses the solid dark palette." TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="False" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="settingsSectionTitle" Text="Performance" />
+            <Border Classes="settingsCard">
+              <StackPanel>
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Pause previews when minimized" />
+                    <TextBlock Classes="settingsDesc" Text="Stops the details preview while the window is minimized or hidden in the tray." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding PausePreviewsWhenMinimized, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Pause previews when inactive" />
+                    <TextBlock Classes="settingsDesc" Text="Pauses the preview while another window has focus, and resumes it when you return." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding PausePreviewsWhenInactive, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Video hover previews" />
+                    <TextBlock Classes="settingsDesc" Text="Not available in the Linux shell; video playback runs on the desktop compositor." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="{Binding HoverPreviewEnabled, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Hover preview delay" />
+                    <TextBlock Classes="settingsDesc" Text="How long to hover before a preview starts." />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                              IsEnabled="False">
+                    <Slider Width="200" Minimum="0" Maximum="1000" TickFrequency="50"
+                            IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            Value="{Binding HoverDelayMs, Mode=TwoWay}" />
+                    <TextBlock Classes="settingsValue" Width="68" TextAlignment="Right"
+                               Margin="12,0,0,0" Text="{Binding HoverDelayText}" />
+                  </StackPanel>
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Reduce background activity when idle" />
+                    <TextBlock Classes="settingsDesc" Text="After 60 seconds in the background, pause the preview and release unused memory." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding ReduceBackgroundActivityWhenIdle, Mode=TwoWay}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="settingsSectionTitle" Text="Appearance" />
+            <Border Classes="settingsCard">
+              <StackPanel>
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Theme" />
+                    <TextBlock Classes="settingsDesc" Text="The Linux shell ships the dark m4xmudovv palette." />
+                  </StackPanel>
+                  <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center"
+                            IsEnabled="False" SelectedIndex="0">
+                    <ComboBoxItem Content="Dark" />
+                  </ComboBox>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="settingsSectionTitle" Text="Automation" />
+            <Border Classes="settingsCard">
+              <StackPanel>
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Classes="settingsTitle" Text="Automatic playlist" />
+                    <TextBlock Classes="settingsDesc" Text="Not available in the Linux shell yet." TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="{Binding PlaylistEnabled, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Classes="settingsTitle" Text="Playlist interval" />
+                    <TextBlock Classes="settingsDesc" Text="Choose how often the next wallpaper is applied." />
+                  </StackPanel>
+                  <ComboBox Grid.Column="1" Width="120" Height="38" IsEnabled="False"
+                            SelectedIndex="{Binding PlaylistIntervalIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="5 minutes" />
+                    <ComboBoxItem Content="15 minutes" />
+                    <ComboBoxItem Content="30 minutes" />
+                    <ComboBoxItem Content="1 hour" />
+                  </ComboBox>
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Classes="settingsTitle" Text="Shuffle playlist" />
+                    <TextBlock Classes="settingsDesc" Text="Choose a random wallpaper instead of following the saved order." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="{Binding PlaylistShuffle, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Classes="settingsTitle" Text="Pause playlist" />
+                    <TextBlock Classes="settingsDesc" Text="Pause or resume automatic wallpaper changes without deleting the playlist." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="{Binding PlaylistPaused, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Classes="settingsTitle" Text="Gaming mode" />
+                    <TextBlock Classes="settingsDesc" Text="Windows only: pause wallpaper playback while a fullscreen game is active." TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="False" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Classes="settingsTitle" Text="Restore after gaming" />
+                    <TextBlock Classes="settingsDesc" Text="Windows only: restore the last applied wallpaper when the game closes." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="False" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="settingsSectionTitle" Text="Playback" />
+            <Border Classes="settingsCard">
+              <StackPanel>
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Default preview volume" />
+                    <TextBlock Classes="settingsDesc" Text="Volume of the details preview. Changing it in the details panel is remembered too." />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Slider Width="200" Minimum="0" Maximum="100" TickFrequency="5"
+                            IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            Value="{Binding DefaultVolumePercent, Mode=TwoWay}" />
+                    <TextBlock Classes="settingsValue" Width="68" TextAlignment="Right"
+                               Margin="12,0,0,0" Text="{Binding DefaultVolumeText}" />
+                  </StackPanel>
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Mute previews by default" />
+                    <TextBlock Classes="settingsDesc" Text="Previews start silent; moving the volume slider unmutes the current session." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding MutePreviewsByDefault, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Sound for desktop video wallpapers" />
+                    <TextBlock Classes="settingsDesc" Text="Windows only: the Linux compositor backend does not expose per-wallpaper audio." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="False" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Default playback speed" />
+                    <TextBlock Classes="settingsDesc" Text="Speed of the details preview and of video wallpapers. Changes in the details panel are remembered." />
+                  </StackPanel>
+                  <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center"
+                            SelectedIndex="{Binding SpeedIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="0.5x" />
+                    <ComboBoxItem Content="0.75x" />
+                    <ComboBoxItem Content="1.0x" />
+                    <ComboBoxItem Content="1.25x" />
+                    <ComboBoxItem Content="1.5x" />
+                    <ComboBoxItem Content="2.0x" />
+                  </ComboBox>
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Loop video previews" />
+                    <TextBlock Classes="settingsDesc" Text="Restart videos when they end (details preview and hover previews)." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="False" IsChecked="{Binding LoopVideoPreviews, Mode=TwoWay}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="settingsSectionTitle" Text="Library" />
+            <Border Classes="settingsCard">
+              <StackPanel>
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Remember last category" />
+                    <TextBlock Classes="settingsDesc" Text="Reopen on the category (All, Images or Videos) you last used." />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsChecked="{Binding RememberLastCategory, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Thumbnail quality" />
+                    <TextBlock Classes="settingsDesc" Text="The Linux thumbnailer uses one balanced size for every card." />
+                  </StackPanel>
+                  <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center"
+                            IsEnabled="False" SelectedIndex="1">
+                    <ComboBoxItem Content="Low (fastest)" />
+                    <ComboBoxItem Content="Balanced" />
+                    <ComboBoxItem Content="High (sharpest)" />
+                  </ComboBox>
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Thumbnail cache" />
+                    <TextBlock Classes="settingsDesc" Text="{Binding CacheInfoText}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Clear thumbnail cache"
+                          Command="{Binding ClearCacheCommand}" Padding="18,0" Height="38"
+                          MinWidth="150" VerticalAlignment="Center" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Classes="settingsTitle" Text="Wallpapers in library" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="settingsValue" TextAlignment="Right"
+                             MaxWidth="460" Text="{Binding LibraryCountText}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </Grid>
+
+      <!-- ============================== About ============================== -->
+      <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="24,8,18,14"
+            IsVisible="{Binding IsAboutPage}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+          <TextBlock Classes="pageTitle" Text="About" />
+          <TextBlock Classes="pageSubtitle" Text="Version, system information, updates and licenses." />
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Margin="0,18,0,0">
+          <StackPanel MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,14,28">
+
+            <Grid Margin="6,0,0,22">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Width="64" Height="64" CornerRadius="18" ClipToBounds="True" Background="#000000"
+                      BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1">
+                <Image Source="avares://m4xmudovv.Linux/Assets/m4xmudovv-logo.png" Stretch="UniformToFill" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding AppName}" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock Classes="pageSubtitle" Text="{Binding TaglineText}" Margin="0,4,0,0" />
+              </StackPanel>
+            </Grid>
+
+            <Border Classes="settingsCard">
+              <StackPanel>
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Classes="settingsTitle" Text="Application" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="settingsValue" TextAlignment="Right"
+                             MaxWidth="460" Text="{Binding AppName}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Classes="settingsTitle" Text="Version" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="settingsValue" TextAlignment="Right"
+                             MaxWidth="460" Text="{Binding VersionText}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Classes="settingsTitle" Text="System architecture" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="settingsValue" TextAlignment="Right"
+                             MaxWidth="460" Text="{Binding ArchitectureText}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Check for updates" />
+                    <TextBlock Classes="settingsDesc" Text="{Binding UpdateStatusText}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Check for updates"
+                          Command="{Binding CheckUpdatesCommand}" Padding="18,0" Height="38"
+                          MinWidth="150" VerticalAlignment="Center" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Help &amp; support" />
+                    <TextBlock Classes="settingsDesc" Text="Found a problem or have a question? Write to me directly." />
+                  </StackPanel>
+                  <Button Grid.Column="1" Padding="18,0" Height="38" MinWidth="150"
+                          VerticalAlignment="Center" Command="{Binding OpenSupportCommand}"
+                          ToolTip.Tip="Contact support">
+                    <StackPanel Orientation="Horizontal">
+                      <Viewbox Width="24" Height="18" Stretch="Uniform" VerticalAlignment="Center">
+                        <Canvas Width="48" Height="36">
+                          <Path Fill="#4285F4" Data="M0,6 C0,2 4.5,0 8,2.5 L8,36 L4,36 Q0,36 0,32 Z" />
+                          <Path Fill="#34A853" Data="M48,6 C48,2 43.5,0 40,2.5 L40,36 L44,36 Q48,36 48,32 Z" />
+                          <Path Fill="#FFFFFF" Data="M8,2.5 L24,14.5 L40,2.5 L40,36 L8,36 Z" />
+                          <Path Fill="#EA4335" Data="M8,2.5 L24,14.5 L40,2.5 L40,11 L24,23 L8,11 Z" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="Contact support" FontSize="13" Margin="10,0,0,0"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Telegram" />
+                    <TextBlock Classes="settingsDesc" Text="Follow us for updates, new wallpapers, announcements and more." TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Height="38" MinWidth="170" Padding="16,0"
+                          VerticalAlignment="Center" Background="{DynamicResource TelegramBrush}"
+                          BorderBrush="{DynamicResource TelegramBrush}" Foreground="White"
+                          Command="{Binding OpenTelegramCommand}"
+                          ToolTip.Tip="Open the official Telegram channel">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="✈" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" />
+                      <TextBlock Text="Join our Telegram" FontSize="13" Margin="9,0,0,0"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <StackPanel Margin="22,16">
+                  <TextBlock Classes="settingsTitle" Text="License" />
+                  <TextBlock Classes="settingsDesc" Text="{Binding LicenseText}" />
+                </StackPanel>
+                <Border Classes="settingsDivider" />
+                <StackPanel Margin="22,16">
+                  <TextBlock Classes="settingsTitle" Text="Third-party acknowledgements" />
+                  <TextBlock Classes="settingsDesc" Text="{Binding AcknowledgementsText}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+  </Border>
 </Window>
