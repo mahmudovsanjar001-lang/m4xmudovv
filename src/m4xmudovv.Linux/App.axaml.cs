@@ -36,21 +36,27 @@ public partial class App : Application
             // A second launch asks this instance to surface its window instead of starting another copy.
             Program.Instance?.ListenForSignal(() => Dispatcher.UIThread.Post(() => ShowWindow(window)));
 
-            // With a working tray icon, closing the window keeps the wallpaper running; Quit is in the tray menu.
-            if (_tray is not null)
+            // With a working tray icon, the user can opt in to keeping the wallpaper running when the window
+            // is closed. Otherwise the default OnLastWindowClose shuts the app down, exactly like the toggle says.
+            var trayUsable = _tray is not null && IsTrayUsableOnThisSession();
+            viewModel.IsTrayAvailable = trayUsable;
+            if (trayUsable)
             {
-                desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 window.Closing += (_, e) =>
                 {
-                    if (_quitting) return;
+                    if (_quitting || !viewModel.Settings.MinimizeToTrayOnClose) return;
                     e.Cancel = true;
                     window.Hide();
                 };
             }
 
-            // Save pending settings when the user quits, so a slider change is never lost.
+            // Save pending settings when the user quits, so a slider change is never lost. The window is still
+            // open at this point, so persist its current bounds before flushing (scheduled saves never tick
+            // once the dispatcher shuts down).
             desktop.ShutdownRequested += (_, _) =>
             {
+                _quitting = true;
+                window.SaveBoundsNow();
                 wallpaperHost.Shutdown();
                 settingsService.Flush();
                 _tray?.Dispose();
@@ -93,6 +99,14 @@ public partial class App : Application
             // Some desktops do not provide a status-notifier host. The app still works without a tray icon.
             AppLog.Warn("Could not create the tray icon on this desktop.", ex);
         }
+    }
+
+    private static bool IsTrayUsableOnThisSession()
+    {
+        // Avalonia 11's X11 tray icon object is created successfully even though its XEmbed implementation is a
+        // no-op, so accepting that as "usable" would hide the window with no way to bring it back.
+        var session = Environment.GetEnvironmentVariable("XDG_SESSION_TYPE");
+        return !string.Equals(session, "x11", StringComparison.OrdinalIgnoreCase);
     }
 
     private static void ShowWindow(Window window)

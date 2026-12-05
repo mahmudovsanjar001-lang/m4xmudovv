@@ -5,6 +5,8 @@ on:
     paths:
       - "src/m4xmudovv.Core/**"
       - "src/m4xmudovv.Linux/**"
+      # The Linux project links the Windows brand asset into its Avalonia resources.
+      - "src/m4xmudovv/Assets/**"
       - "packaging/**"
       - "tests/**"
       - ".github/workflows/linux-build.yml"
@@ -12,6 +14,7 @@ on:
     paths:
       - "src/m4xmudovv.Core/**"
       - "src/m4xmudovv.Linux/**"
+      - "src/m4xmudovv/Assets/**"
       - "packaging/**"
       - "tests/**"
       - ".github/workflows/linux-build.yml"

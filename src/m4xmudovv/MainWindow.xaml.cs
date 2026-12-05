@@ -1255,10 +1255,9 @@ public partial class MainWindow : Window
 
     private void Telegram_OnClick(object sender, RoutedEventArgs e)
     {
-        const string channel = "https://t.me/m4xmudovvv";
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(channel) { UseShellExecute = true });
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Services.AppLinks.TelegramChannel) { UseShellExecute = true });
         }
         catch (Exception ex)
         {

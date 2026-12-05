@@ -14,7 +14,7 @@ internal static class ExecutableLocator
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
 
-        if (Path.IsPathRooted(name)) return File.Exists(name) ? name : null;
+        if (Path.IsPathRooted(name)) return IsExecutableFile(name) ? name : null;
 
         var path = Environment.GetEnvironmentVariable("PATH");
         if (string.IsNullOrEmpty(path)) return null;
@@ -24,7 +24,7 @@ internal static class ExecutableLocator
             try
             {
                 var candidate = Path.Combine(directory.Trim(), name);
-                if (File.Exists(candidate)) return candidate;
+                if (IsExecutableFile(candidate)) return candidate;
             }
             catch (Exception)
             {
@@ -43,5 +43,29 @@ internal static class ExecutableLocator
             if (Find(name) is null) return false;
         }
         return true;
+    }
+
+    /// <summary>
+    /// A tool is only usable when it is a regular file with an execute bit. A stray, non-executable file with
+    /// the same name earlier on <c>PATH</c> must not make the app advertise a capability that then fails to start.
+    /// </summary>
+    private static bool IsExecutableFile(string candidate)
+    {
+        if (!File.Exists(candidate)) return false;
+        // The shell is Linux-only; the fallback keeps the platform analyser quiet and makes the helper harmless.
+        if (OperatingSystem.IsWindows()) return true;
+
+        try
+        {
+            var mode = File.GetUnixFileMode(candidate);
+            const UnixFileMode executeBits =
+                UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+            return (mode & executeBits) != 0;
+        }
+        catch (Exception)
+        {
+            // Unreadable entry: keep searching, the next PATH entry may be the real tool.
+            return false;
+        }
     }
 }

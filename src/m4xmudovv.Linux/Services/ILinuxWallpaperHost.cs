@@ -8,7 +8,7 @@ namespace m4xmudovv.Linux.Services;
 /// silently pretending that a video wallpaper was applied.
 /// </summary>
 public sealed record LinuxCapabilities(
-    string SessionType,      // "wayland" or "x11"
+    string SessionType,      // "wayland", "x11", or "none" for a headless/tty launch
     string Desktop,          // "GNOME", "KDE", "Hyprland", "sway", ...
     string BackendName,      // human-readable backend, e.g. "GNOME (gsettings)"
     bool SupportsImages,

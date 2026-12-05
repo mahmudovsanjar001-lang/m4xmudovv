@@ -25,9 +25,8 @@ public static class LinuxBackendFactory
 
         var isWayland = session == "wayland" || !string.IsNullOrWhiteSpace(waylandDisplay);
         var isX11 = session == "x11" || (!isWayland && !string.IsNullOrWhiteSpace(x11Display));
-        // The public capability model names the two graphical session families, so an unsupported tty session
-        // is reported as x11 with an explicit "no session detected" limitation instead of inventing a third value.
-        var sessionType = isWayland ? "wayland" : "x11";
+        // Report a headless/tty launch honestly instead of claiming an X11 session that does not exist.
+        var sessionType = isWayland ? "wayland" : isX11 ? "x11" : "none";
 
         // Order is deliberate: a compositor-specific integration is always more capable than a generic fallback.
         if (Matches(currentDesktop, "hyprland") || (isWayland && !string.IsNullOrWhiteSpace(hyprlandSignature)))
@@ -55,13 +54,13 @@ public static class LinuxBackendFactory
                 new SwayWallpaperBackend(swww, mpvpaper, limitation));
         }
 
-        if (Matches(currentDesktop, "gnome", "ubuntu:gnome", "unity"))
+        if (Matches(currentDesktop, "gnome", "ubuntu:gnome"))
         {
             var gsettings = ExecutableLocator.Find("gsettings");
-            var extensionNotice = "GNOME Shell does not expose a wallpaper layer; install a GNOME live-wallpaper extension";
             var limitation = gsettings is null
-                ? Join("gsettings was not found on PATH; install glib2 to change GNOME wallpapers.", extensionNotice + ".", "HTML wallpapers need a dedicated HTML wallpaper tool.")
-                : Join(extensionNotice + ".", "HTML wallpapers need a dedicated HTML wallpaper tool.");
+                ? Join("gsettings was not found on PATH; install glib2 to change GNOME wallpapers.",
+                    "Video and HTML wallpapers are not supported by this build on GNOME Shell.")
+                : "Video and HTML wallpapers are not supported by this build on GNOME Shell.";
             return new LinuxBackendSelection(sessionType, "GNOME",
                 new GnomeWallpaperBackend(gsettings, limitation));
         }
@@ -71,8 +70,7 @@ public static class LinuxBackendFactory
             var plasmaApply = ExecutableLocator.Find("plasma-apply-wallpaperimage");
             var limitation = Join(
                 plasmaApply is null ? "plasma-apply-wallpaperimage was not found on PATH; install plasma-workspace." : null,
-                "Video wallpapers on KDE require a wallpaper plugin such as Smart Video Wallpaper; use System Settings to enable it.",
-                "HTML wallpapers need a dedicated HTML wallpaper plugin or tool.");
+                "Video and HTML wallpapers are not supported by this build on KDE Plasma; a plugin such as Smart Video Wallpaper can be configured separately.");
             return new LinuxBackendSelection(sessionType, "KDE",
                 new KdeWallpaperBackend(plasmaApply, limitation));
         }

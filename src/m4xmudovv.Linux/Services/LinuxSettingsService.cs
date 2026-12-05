@@ -28,6 +28,8 @@ public sealed class LinuxSettingsService
     public bool Flush()
     {
         _saveTimer.Stop();
-        return _store.Save(Settings);
+        var saved = _store.Save(Settings);
+        if (!saved) AppLog.Warn("Settings could not be saved to disk.");
+        return saved;
     }
 }

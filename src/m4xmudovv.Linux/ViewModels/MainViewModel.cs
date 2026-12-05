@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using m4xmudovv.Linux.Services;
 using m4xmudovv.Models;
@@ -25,7 +26,11 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly WallpaperImportService _importService = new();
     internal readonly LinuxThumbnailService ThumbnailService = new();
 
+    // Apply and Stop both mutate the host state; serialise them so a Stop clicked during an apply wins.
+    private readonly SemaphoreSlim _operationGate = new(1, 1);
+
     private WallpaperItem? _selectedWallpaper;
+    private WallpaperItem? _activeWallpaper;
     private Playlist? _selectedPlaylist;
     private string _statusText = "Ready to preview";
     private bool _isBusy;
@@ -53,9 +58,6 @@ public sealed partial class MainViewModel : ObservableObject
         RemoveCommand = new RelayCommand(RemoveSelected, () => _selectedWallpaper is not null);
         CheckUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
         ToggleFavoriteCommand = new RelayCommand(ToggleSelectedFavorite, () => _selectedWallpaper is not null);
-        PreviewCommand = new RelayCommand(() => StatusText = _selectedWallpaper is null
-            ? "Select a wallpaper first."
-            : $"Previewing “{_selectedWallpaper.Title}” in the details panel.");
 
         BuildNavigation();
         BuildSettingsBindings();
@@ -65,7 +67,6 @@ public sealed partial class MainViewModel : ObservableObject
         if (_settings.LastSelectedPath is { } last)
             _selectedWallpaper = Wallpapers.FirstOrDefault(item => SamePath(item.FilePath, last));
         _selectedWallpaper ??= Wallpapers.FirstOrDefault();
-        foreach (var wallpaper in Wallpapers) wallpaper.IsActive = ReferenceEquals(wallpaper, _selectedWallpaper);
 
         RebuildVisibleWallpapers();
         RebuildFavorites();
@@ -99,7 +100,6 @@ public sealed partial class MainViewModel : ObservableObject
             _selectedWallpaper = value;
             _settings.LastSelectedPath = value?.FilePath;
             _settingsService.ScheduleSave();
-            foreach (var wallpaper in Wallpapers) wallpaper.IsActive = ReferenceEquals(wallpaper, value);
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasSelection));
             OnPropertyChanged(nameof(IsSelectedVideo));
@@ -118,6 +118,9 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public bool HasSelection => _selectedWallpaper is not null;
+
+    /// <summary>True when a wallpaper is actually on the desktop; selection alone does not activate one.</summary>
+    public bool IsWallpaperActive => _activeWallpaper is not null;
 
     public bool IsSelectedVideo => _selectedWallpaper?.Type == WallpaperType.Video;
 
@@ -197,7 +200,6 @@ public sealed partial class MainViewModel : ObservableObject
     public AsyncRelayCommand StopCommand { get; }
     public AsyncRelayCommand CheckUpdatesCommand { get; }
     public RelayCommand ToggleFavoriteCommand { get; }
-    public RelayCommand PreviewCommand { get; }
 
     public async Task InitializeAsync()
     {
@@ -219,8 +221,11 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task AddFilesAsync(IEnumerable<string> paths)
     {
         var added = 0;
+        var skipped = 0;
         foreach (var path in paths.Where(File.Exists))
         {
+            // Anything unknown would be stored as an image and fail later; skip it like the Windows importer.
+            if (!_importService.IsSupported(path)) { skipped++; continue; }
             if (Wallpapers.Any(item => SamePath(item.FilePath, path))) continue;
             var item = _importService.CreateItem(path);
             Wallpapers.Add(item);
@@ -230,7 +235,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (added == 0)
         {
-            StatusText = "Those files are already in the library.";
+            StatusText = skipped > 0
+                ? "Those files are not supported wallpapers."
+                : "Those files are already in the library.";
             return;
         }
 
@@ -239,7 +246,8 @@ public sealed partial class MainViewModel : ObservableObject
         RebuildFavorites();
         RefreshCounts();
         SelectedWallpaper ??= Wallpapers[^1];
-        StatusText = $"Added {added} wallpaper{(added == 1 ? "" : "s")}.";
+        StatusText = $"Added {added} wallpaper{(added == 1 ? "" : "s")}." +
+                     (skipped > 0 ? $" Skipped {skipped} unsupported file{(skipped == 1 ? "" : "s")}." : string.Empty);
         await Task.CompletedTask;
     }
 
@@ -256,9 +264,13 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task ApplyAsync(WallpaperItem item, bool announce)
     {
         if (IsBusy) return;
-        IsBusy = true;
+
+        await _operationGate.WaitAsync();
         try
         {
+            if (IsBusy) return;
+            IsBusy = true;
+
             var options = new WallpaperApplyOptions(
                 WallpaperApplyOptions.ParseFitMode(Settings.LastFitMode),
                 Settings.DefaultSpeed,
@@ -270,6 +282,8 @@ public sealed partial class MainViewModel : ObservableObject
 
             if (result.Success)
             {
+                _activeWallpaper = item;
+                OnPropertyChanged(nameof(IsWallpaperActive));
                 foreach (var wallpaper in Wallpapers) wallpaper.IsActive = ReferenceEquals(wallpaper, item);
                 Settings.LastAppliedWallpaperPath = item.FilePath;
                 Settings.LastAppliedFitMode = Settings.LastFitMode;
@@ -284,21 +298,31 @@ public sealed partial class MainViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            _operationGate.Release();
         }
     }
 
     private async Task StopAsync()
     {
+        // Wait for an apply that is already running, then stop it. Without this a Stop during an apply could
+        // be overwritten when the apply finishes and restores LastAppliedWallpaperPath.
+        await _operationGate.WaitAsync();
         IsBusy = true;
         try
         {
             await _host.StopAsync();
+            _activeWallpaper = null;
+            OnPropertyChanged(nameof(IsWallpaperActive));
             foreach (var wallpaper in Wallpapers) wallpaper.IsActive = false;
             Settings.LastAppliedWallpaperPath = null;
             _settingsService.ScheduleSave();
             StatusText = "Wallpaper playback stopped. A static desktop image stays until you change it.";
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            IsBusy = false;
+            _operationGate.Release();
+        }
     }
 
     private void RemoveSelected()
@@ -316,6 +340,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (SamePath(Settings.LastAppliedWallpaperPath ?? string.Empty, removed.FilePath))
             Settings.LastAppliedWallpaperPath = null;
+        if (ReferenceEquals(_activeWallpaper, removed)) _activeWallpaper = null;
+        OnPropertyChanged(nameof(IsWallpaperActive));
 
         SaveLibrary();
         RebuildVisibleWallpapers();
@@ -351,18 +377,13 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    internal void SaveLibrary() => _libraryStore.Save(Wallpapers, Playlists);
-
-    internal static bool SamePath(string a, string b)
+    internal void SaveLibrary()
     {
-        if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b)) return false;
-        try
-        {
-            return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception)
-        {
-            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-        }
+        if (_libraryStore.Save(Wallpapers, Playlists)) return;
+        // Edits would otherwise appear to succeed and vanish on restart.
+        AppLog.Warn("The wallpaper library could not be saved to disk.");
+        StatusText = "Could not save the library to disk. Check free space and folder permissions.";
     }
+
+    internal static bool SamePath(string a, string b) => PathIdentity.Same(a, b);
 }

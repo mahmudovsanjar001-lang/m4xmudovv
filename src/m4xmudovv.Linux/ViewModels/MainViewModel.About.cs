@@ -37,9 +37,9 @@ public sealed partial class MainViewModel
         "Card and navigation icons use Material Design geometry (Apache-2.0) and are drawn as vectors, not a system icon font. " +
         "Video thumbnails and metadata optionally use FFmpeg/ffprobe, which are not bundled with this build.";
 
-    public string SupportEmail => "sanjarplus14@gmail.com";
+    public string SupportEmail => AppLinks.SupportEmail;
 
-    public string TelegramUrl => "https://t.me/m4xmudovv";
+    public string TelegramUrl => AppLinks.TelegramChannel;
 
     public RelayCommand OpenSupportCommand { get; private set; } = null!;
     public RelayCommand OpenTelegramCommand { get; private set; } = null!;

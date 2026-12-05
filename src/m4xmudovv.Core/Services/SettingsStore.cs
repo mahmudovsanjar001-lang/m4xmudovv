@@ -33,12 +33,30 @@ public sealed class SettingsStore
     {
         AppSettings settings;
         try { settings = File.Exists(_file) ? LoadFromDisk() : new AppSettings(); }
-        catch (JsonException) { settings = new AppSettings(); }
-        catch (IOException) { settings = new AppSettings(); }
-        catch (UnauthorizedAccessException) { settings = new AppSettings(); }
-        catch (NotSupportedException) { settings = new AppSettings(); }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // Both shells save settings on the next change or at exit; without a backup a single bad byte
+            // would permanently discard every preference.
+            AppLog.Warn("settings.json could not be read; defaults are used and the old file is kept as a backup.", ex);
+            BackupUnreadableSettings();
+            settings = new AppSettings();
+        }
         settings.Sanitize();
         return settings;
+    }
+
+    private void BackupUnreadableSettings()
+    {
+        try
+        {
+            var backup = $"{_file}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}";
+            File.Copy(_file, backup, overwrite: true);
+            AppLog.Warn($"Unreadable settings backed up to '{backup}'.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Could not back up the unreadable settings.json.", ex);
+        }
     }
 
     private AppSettings LoadFromDisk()
@@ -53,13 +71,29 @@ public sealed class SettingsStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-            var temp = _file + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(settings, JsonOptions));
-            File.Move(temp, _file, overwrite: true);
+            // Unique temp name: two writers must not interleave on one scratch file.
+            var temp = _file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, JsonSerializer.Serialize(settings, JsonOptions));
+                File.Move(temp, _file, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { }
+            }
             return true;
         }
-        catch (IOException) { return false; }
-        catch (UnauthorizedAccessException) { return false; }
+        catch (IOException ex)
+        {
+            AppLog.Warn("settings.json could not be written.", ex);
+            return false;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            AppLog.Warn("settings.json could not be written; access was denied.", ex);
+            return false;
+        }
         // A hand-edited value or a non-finite number must never crash the caller.
         catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException)
         {

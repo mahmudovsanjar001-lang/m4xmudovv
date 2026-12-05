@@ -23,6 +23,28 @@ public sealed partial class MainViewModel
 
     // ---------------- General ----------------
 
+    private bool _isTrayAvailable = true;
+
+    /// <summary>
+    /// Whether closing to the tray can work here. Avalonia's X11 backend creates a tray icon object but its
+    /// XEmbed implementation is a no-op, so a hidden window would be unreachable on X11.
+    /// </summary>
+    public bool IsTrayAvailable
+    {
+        get => _isTrayAvailable;
+        internal set
+        {
+            if (_isTrayAvailable == value) return;
+            _isTrayAvailable = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(TrayAvailabilityNote));
+        }
+    }
+
+    public string TrayAvailabilityNote => IsTrayAvailable
+        ? "The close button hides the window to the tray; use Quit in the tray menu to stop the app."
+        : "This desktop does not expose a usable system tray, so closing the window quits m4xmudovv.";
+
     public bool StartWithDesktop
     {
         get => LinuxAutostart.IsEnabled;

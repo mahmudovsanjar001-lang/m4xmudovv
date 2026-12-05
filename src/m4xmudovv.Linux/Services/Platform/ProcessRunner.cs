@@ -66,8 +66,11 @@ internal static class ProcessRunner
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
                 TryKill(process);
-                await SafeReadAsync(stdout).ConfigureAwait(false);
-                await SafeReadAsync(stderr).ConfigureAwait(false);
+                // A killed child may have left a grandchild holding the pipe open. Bound the drain so the
+                // timeout path can never hang the caller forever.
+                var drain = Task.WhenAll(SafeReadAsync(stdout), SafeReadAsync(stderr));
+                try { await drain.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); }
+                catch (TimeoutException) { }
                 return new ToolResult(-1, string.Empty, $"'{executable}' timed out after {(timeout ?? DefaultTimeout).TotalSeconds:0.#} seconds.");
             }
 
@@ -222,13 +225,12 @@ internal sealed class ManagedProcess : IDisposable
         return true;
     }
 
-    /// <summary>Kills the helper and every child it spawned, then waits briefly for it to disappear.</summary>
+    /// <summary>Kills the helper and every child it spawned without blocking the caller.</summary>
     public void Stop()
     {
         try
         {
             if (!_process.HasExited) _process.Kill(entireProcessTree: true);
-            _process.WaitForExit(2000);
         }
         catch (Exception)
         {

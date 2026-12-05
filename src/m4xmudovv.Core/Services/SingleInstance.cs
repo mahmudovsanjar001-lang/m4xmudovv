@@ -142,9 +142,13 @@ public sealed class SingleInstance : IDisposable
             {
                 return;
             }
-            catch (SocketException)
+            catch (SocketException ex)
             {
-                return;
+                // One transient accept error must not disable "show the window" for the rest of the session.
+                if (cancellationToken.IsCancellationRequested) return;
+                AppLog.Warn("The single-instance listener hit a socket error; retrying.", ex);
+                try { await Task.Delay(250, cancellationToken).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
             }
         }
     }
@@ -171,7 +175,10 @@ public sealed class SingleInstance : IDisposable
         _listener?.Dispose();
         _listener = null;
 
-        if (_socketPath is not null)
+        // Only the first instance owns the socket file. A second launch calls SignalFirstInstance and then
+        // Dispose; deleting the path here would unlink the running instance's socket and silently break every
+        // later "show the window" request.
+        if (_socketPath is not null && IsFirst)
         {
             try
             {

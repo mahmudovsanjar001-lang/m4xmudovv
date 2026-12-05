@@ -55,8 +55,9 @@ internal sealed class SwayWallpaperBackend : WallpaperBackendBase
         WallpaperFitMode.Fill => "crop",
         WallpaperFitMode.Fit => "fit",
         WallpaperFitMode.Stretch => "stretch",
-        WallpaperFitMode.Center => "center",
-        // One image across every output is the compositor-native default; no resize flag.
-        _ => null
+        // swww only accepts no|crop|fit|stretch; "no" keeps the image at its native size and centres it.
+        WallpaperFitMode.Center => "no",
+        // One image across every output is the compositor-native default, which crops to each output.
+        _ => "crop"
     };
 }

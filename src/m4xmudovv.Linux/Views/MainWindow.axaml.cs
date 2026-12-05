@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     private WallpaperItem? _dragItem;
     private Point _dragOrigin;
     private bool _dragging;
+    private bool _orderDirty;
+    private bool _initialized;
 
     public MainWindow()
     {
@@ -25,10 +27,23 @@ public partial class MainWindow : Window
         Opened += async (_, _) =>
         {
             RestoreBounds();
-            if (DataContext is MainViewModel viewModel) await viewModel.InitializeAsync();
+
+            // Opening the window from the tray raises Opened again. Restoring metadata and the last wallpaper
+            // must only happen once, otherwise every reopen restarts the live wallpaper helper.
+            if (_initialized) return;
+            _initialized = true;
+
+            if (DataContext is MainViewModel viewModel)
+            {
+                try { await viewModel.InitializeAsync(); }
+                catch (Exception ex) { AppLog.Error("Initialising the main window failed.", ex); }
+            }
         };
         Closing += (_, _) => PersistBounds();
     }
+
+    /// <summary>Writes the current bounds immediately; used before the settings flush on application shutdown.</summary>
+    public void SaveBoundsNow() => PersistBounds();
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
@@ -40,10 +55,15 @@ public partial class MainWindow : Window
     {
         if (ViewModel is not { } viewModel || !viewModel.Settings.RememberWindowBounds) return;
         var settings = viewModel.Settings;
-        if (settings.WindowWidth > 0) Width = settings.WindowWidth;
-        if (settings.WindowHeight > 0) Height = settings.WindowHeight;
-        if (!double.IsNaN(settings.WindowLeft) && !double.IsNaN(settings.WindowTop))
+        var savedSize = settings.WindowWidth > 0 && settings.WindowHeight > 0;
+        if (savedSize)
+        {
+            Width = settings.WindowWidth;
+            Height = settings.WindowHeight;
+            // Sanitize() turns the "never saved" NaN sentinel into 0, so only trust the position when a real
+            // size was saved too; otherwise WindowStartupLocation="CenterScreen" is overridden with (0,0).
             Position = new PixelPoint((int)settings.WindowLeft, (int)settings.WindowTop);
+        }
         if (settings.WindowMaximized) WindowState = WindowState.Maximized;
     }
 
@@ -84,7 +104,7 @@ public partial class MainWindow : Window
         if (ViewModel is not { } viewModel) return;
         try
         {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            var options = new FilePickerOpenOptions
             {
                 Title = "Add wallpapers",
                 AllowMultiple = true,
@@ -92,15 +112,24 @@ public partial class MainWindow : Window
                 [
                     new FilePickerFileType("Wallpapers")
                     {
+                        // GTK matches patterns case-sensitively, so uppercase extensions are listed too.
                         Patterns =
                         [
                             "*.jpg", "*.jpeg", "*.png", "*.bmp", "*.gif",
+                            "*.JPG", "*.JPEG", "*.PNG", "*.BMP", "*.GIF",
                             "*.mp4", "*.webm", "*.mkv", "*.mov", "*.wmv",
-                            "*.html", "*.htm"
+                            "*.MP4", "*.WEBM", "*.MKV", "*.MOV", "*.WMV",
+                            "*.html", "*.htm", "*.HTML", "*.HTM"
                         ]
-                    }
+                    },
+                    new FilePickerFileType("All files") { Patterns = ["*"] }
                 ]
-            });
+            };
+
+            try { options.SuggestedStartLocation = await StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Pictures); }
+            catch (Exception) { /* no picture folder on this desktop; the picker uses its own default */ }
+
+            var files = await StorageProvider.OpenFilePickerAsync(options);
 
             var paths = files.Select(file => file.Path.LocalPath).ToArray();
             if (paths.Length == 0) return;
@@ -224,7 +253,11 @@ public partial class MainWindow : Window
     private static MenuItem NewMenuItem(string header, Func<Task> action)
     {
         var entry = new MenuItem { Header = header };
-        entry.Click += async (_, _) => await action();
+        entry.Click += async (_, _) =>
+        {
+            try { await action(); }
+            catch (Exception ex) { AppLog.Error($"Menu action “{header}” failed.", ex); }
+        };
         return entry;
     }
 
@@ -237,7 +270,7 @@ public partial class MainWindow : Window
         if (ViewModel is not { } viewModel) return;
         var name = await PromptWindow.AskAsync(this, "Rename wallpaper",
             "Enter a new name. The file itself is not changed.", item.Title, "Rename");
-        if (name is null || name == item.Title) return;
+        if (name is null || string.IsNullOrWhiteSpace(name) || name == item.Title) return;
         viewModel.RenameWallpaper(item, name);
     }
 
@@ -272,21 +305,33 @@ public partial class MainWindow : Window
 
     private async void NewPlaylist_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel is not { } viewModel) return;
-        if (await PromptForPlaylistNameAsync("New playlist",
-                "Group wallpapers into a playlist. You can add wallpapers from their ⋮ menu.",
-                "Create") is { } name)
-            viewModel.CreatePlaylist(name);
+        try
+        {
+            if (ViewModel is not { } viewModel) return;
+            if (await PromptForPlaylistNameAsync("New playlist",
+                    "Group wallpapers into a playlist. You can add wallpapers from their ⋮ menu.",
+                    "Create") is { } name)
+                viewModel.CreatePlaylist(name);
+        }
+        catch (Exception ex) { AppLog.Error("Creating the playlist failed.", ex); }
     }
 
     private async void PlaylistRename_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel?.SelectedPlaylist is { } playlist) await RenamePlaylistAsync(playlist);
+        try
+        {
+            if (ViewModel?.SelectedPlaylist is { } playlist) await RenamePlaylistAsync(playlist);
+        }
+        catch (Exception ex) { AppLog.Error("Renaming the playlist failed.", ex); }
     }
 
     private async void PlaylistDelete_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel?.SelectedPlaylist is { } playlist) await DeletePlaylistAsync(playlist);
+        try
+        {
+            if (ViewModel?.SelectedPlaylist is { } playlist) await DeletePlaylistAsync(playlist);
+        }
+        catch (Exception ex) { AppLog.Error("Deleting the playlist failed.", ex); }
     }
 
     private async Task RenamePlaylistAsync(Playlist playlist)
@@ -341,17 +386,28 @@ public partial class MainWindow : Window
         if (FindDataContext<WallpaperItem>(e.Source) is not { } target) target = _dragItem;
         if (!ReferenceEquals(target, _dragItem))
         {
-            viewModel.MovePlaylistItemTo(_dragItem, target);
+            viewModel.MovePlaylistItemTo(_dragItem, target, persist: false);
             _dragItem = target;
+            _orderDirty = true;
         }
     }
 
-    private void PlaylistItems_OnPointerReleased(object? sender, PointerReleasedEventArgs e) => ResetDrag();
+    private void PlaylistItems_OnPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        try
+        {
+            // Reordering during the drag only updates the in-memory list; one save happens here.
+            if (_orderDirty) ViewModel?.CommitPlaylistOrder();
+        }
+        catch (Exception ex) { AppLog.Error("Saving the playlist order failed.", ex); }
+        finally { ResetDrag(); }
+    }
 
     private void ResetDrag()
     {
         _dragItem = null;
         _dragging = false;
+        _orderDirty = false;
     }
 
     // ======================================================================================

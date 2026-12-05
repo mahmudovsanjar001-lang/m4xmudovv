@@ -15,7 +15,7 @@ namespace m4xmudovv.Linux.Services.Platform;
 internal sealed class X11WallpaperBackend : WallpaperBackendBase
 {
     private static readonly Regex GeometryPattern = new(
-        @"(?<w>\d+)x(?<h>\d+)\+(?<x>\d+)\+(?<y>\d+)",
+        @"(?<w>\d+)x(?<h>\d+)(?<x>[+-]\d+)(?<y>[+-]\d+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private readonly string? _feh;
@@ -169,8 +169,14 @@ internal sealed class X11WallpaperBackend : WallpaperBackendBase
             return "1920x1080+0+0";
         }
 
-        return $"{right - left}x{bottom - top}+{left}+{top}";
+        return $"{right - left}x{bottom - top}{FormatOffset(left)}{FormatOffset(top)}";
     }
+
+    /// <summary>Formats an X geometry offset: a negative coordinate is written as <c>-1920</c>, not <c>+-1920</c>.</summary>
+    private static string FormatOffset(int value) =>
+        value >= 0
+            ? "+" + value.ToString(CultureInfo.InvariantCulture)
+            : value.ToString(CultureInfo.InvariantCulture);
 
     private static string FehMode(WallpaperFitMode fit) => fit switch
     {

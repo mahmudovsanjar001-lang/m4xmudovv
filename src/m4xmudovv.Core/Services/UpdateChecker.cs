@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -24,16 +25,19 @@ public static class UpdateChecker
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            var json = await client.GetStringAsync(uri, cancellationToken);
+            using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            // The body is attacker-controlled: never read an unbounded response into memory.
+            var json = await ReadLimitedAsync(response, MaxFeedBytes, cancellationToken);
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
-            var versionText = root.TryGetProperty("version", out var versionElement) ? versionElement.GetString() : null;
+            var versionText = TryGetString(root, "version");
             if (!Version.TryParse(versionText, out var latest))
                 return "The update feed did not contain a valid version number.";
 
             if (latest > current)
             {
-                var link = root.TryGetProperty("url", out var urlElement) ? urlElement.GetString() : null;
+                var link = TryGetString(root, "url");
                 return $"Version {versionText} is available (you have {currentText})." + (string.IsNullOrWhiteSpace(link) ? string.Empty : $" Download: {link}");
             }
             return $"You are up to date (version {currentText}).";
@@ -42,5 +46,27 @@ public static class UpdateChecker
         catch (HttpRequestException ex) { return $"The update server could not be reached: {ex.Message}"; }
         catch (OperationCanceledException) { return "The update check timed out."; }
         catch (JsonException) { return "The update feed is not valid JSON."; }
+    }
+
+    private const int MaxFeedBytes = 256 * 1024;
+
+    /// <summary>Returns the string only when the JSON value really is a string; a number or object is not.</summary>
+    private static string? TryGetString(JsonElement root, string name) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var element) &&
+        element.ValueKind == JsonValueKind.String
+            ? element.GetString()
+            : null;
+
+    private static async Task<string> ReadLimitedAsync(HttpResponseMessage response, int limit, CancellationToken cancellationToken)
+    {
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16 * 1024];
+        int read;
+        while (buffer.Length < limit && (read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+            buffer.Write(chunk, 0, (int)Math.Min(read, limit - buffer.Length));
+        buffer.Position = 0;
+        using var reader = new StreamReader(buffer);
+        return await reader.ReadToEndAsync(cancellationToken);
     }
 }

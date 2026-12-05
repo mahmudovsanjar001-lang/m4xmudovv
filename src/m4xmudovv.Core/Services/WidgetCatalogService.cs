@@ -18,15 +18,29 @@ public sealed class WidgetCatalogService
     private const long MaxIniBytes = 2L * 1024 * 1024;
     private const int MaxEntries = 500;
     private static readonly HashSet<string> RainmeterBlockedExtensions = new(StringComparer.OrdinalIgnoreCase)
-        { ".exe", ".dll", ".ocx", ".cpl", ".msi", ".com", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".wsh", ".lua", ".py" };
+        { ".exe", ".dll", ".ocx", ".cpl", ".msi", ".com", ".scr", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".wsh", ".lua", ".py",
+          ".hta", ".lnk", ".url", ".reg", ".inf", ".sh", ".so", ".dylib", ".msc", ".chm", ".jar" };
     private readonly string _root = Path.Combine(AppPaths.DataRoot, "Widgets");
 
-    public WidgetCatalogService() => Directory.CreateDirectory(_root);
+    public WidgetCatalogService()
+    {
+        // A missing/unwritable data directory must not take the main window down during construction.
+        try { Directory.CreateDirectory(_root); }
+        catch (Exception ex) { AppLog.Warn("The widget directory could not be created.", ex); }
+    }
 
     public IReadOnlyList<WidgetDefinition> DiscoverImported()
     {
         var result = new List<WidgetDefinition>();
-        foreach (var directory in Directory.EnumerateDirectories(_root))
+        string[] directories;
+        try { directories = Directory.EnumerateDirectories(_root).ToArray(); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("The widget directory could not be read.", ex);
+            return result;
+        }
+
+        foreach (var directory in directories)
         {
             try
             {
@@ -69,7 +83,7 @@ public sealed class WidgetCatalogService
                 if (normalized.StartsWith("/", StringComparison.Ordinal) || normalized.Split('/').Any(part => part == "..")) return (null, "The RMSKIN contains an unsafe path.");
                 if (!paths.Add(normalized)) return (null, "The RMSKIN contains duplicate paths.");
                 if (string.IsNullOrEmpty(entry.Name)) continue;
-                var extension = Path.GetExtension(normalized);
+                var extension = SafeExtension(normalized);
                 if (RainmeterBlockedExtensions.Contains(extension)) { blocked.Add(normalized); continue; }
                 if (string.Equals(extension, ".ini", StringComparison.OrdinalIgnoreCase))
                 {
@@ -92,16 +106,19 @@ public sealed class WidgetCatalogService
             Directory.CreateDirectory(temporary);
             try
             {
+                long extractedBytes = 0;
                 foreach (var entry in archive.Entries)
                 {
                     var normalized = entry.FullName.Replace('\\', '/');
-                    if (string.IsNullOrEmpty(entry.Name) || RainmeterBlockedExtensions.Contains(Path.GetExtension(normalized))) continue;
+                    if (string.IsNullOrEmpty(entry.Name) || RainmeterBlockedExtensions.Contains(SafeExtension(normalized))) continue;
                     var output = Path.GetFullPath(Path.Combine(temporary, normalized.Replace('/', Path.DirectorySeparatorChar)));
                     if (!output.StartsWith(Path.GetFullPath(temporary) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return (null, "The RMSKIN contains an unsafe destination path.");
                     Directory.CreateDirectory(Path.GetDirectoryName(output)!);
                     using var input = entry.Open();
                     using var outputStream = File.Create(output);
-                    input.CopyTo(outputStream);
+                    extractedBytes = CopyWithBudget(input, outputStream, extractedBytes);
+                    // ZIP headers are attacker-controlled; only bytes actually written count against the quota.
+                    if (extractedBytes < 0) return (null, "The Rainmeter package expands beyond the 200 MB safety limit.");
                 }
                 conversion = BuildRainmeterWidgetHtml(info.Name, iniEntries, assets, blocked);
                 File.WriteAllText(Path.Combine(temporary, "index.html"), conversion.Html, Encoding.UTF8);
@@ -255,8 +272,54 @@ public sealed class WidgetCatalogService
             AppLog.Warn($"Ignoring oversized Rainmeter .ini entry '{entry.FullName}' ({entry.Length} bytes).");
             return string.Empty;
         }
-        using var reader = new StreamReader(entry.Open());
+
+        // The declared length is not trustworthy, so stop after MaxIniBytes bytes are actually read.
+        using var stream = entry.Open();
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16 * 1024];
+        long total = 0;
+        int read;
+        while (total < MaxIniBytes &&
+               (read = stream.Read(chunk, 0, (int)Math.Min(chunk.Length, MaxIniBytes - total))) > 0)
+        {
+            buffer.Write(chunk, 0, read);
+            total += read;
+        }
+        if (total >= MaxIniBytes)
+            AppLog.Warn($"Rainmeter .ini entry '{entry.FullName}' was truncated at {MaxIniBytes} bytes.");
+        buffer.Position = 0;
+        using var reader = new StreamReader(buffer);
         return reader.ReadToEnd();
+    }
+
+    /// <summary>
+    /// Strips the parts Windows ignores when resolving a file name (trailing dots/spaces and an
+    /// alternate-data-stream suffix) before reading the extension, so <c>evil.exe.</c> and
+    /// <c>evil.exe::$DATA</c> cannot bypass the blocklist.
+    /// </summary>
+    private static string SafeExtension(string path)
+    {
+        var name = path.Replace('\\', '/');
+        name = name[(name.LastIndexOf('/') + 1)..];
+        var streamSeparator = name.IndexOf(':');
+        if (streamSeparator >= 0) name = name[..streamSeparator];
+        name = name.TrimEnd('.', ' ', '\t');
+        return Path.GetExtension(name);
+    }
+
+    /// <summary>Copies one entry while enforcing the expanded-size quota by bytes actually written.</summary>
+    /// <returns>The new total, or -1 when the quota is exceeded.</returns>
+    private static long CopyWithBudget(Stream input, Stream output, long total)
+    {
+        var buffer = new byte[81920];
+        int read;
+        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            total += read;
+            if (total > MaxUncompressedBytes) return -1;
+            output.Write(buffer, 0, read);
+        }
+        return total;
     }
     private static bool IsSafeId(string id)
     {

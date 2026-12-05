@@ -439,11 +439,12 @@
                              Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
+              <!-- There is no in-app preview player yet, so no Preview button is offered. -->
               <Button Height="44" Margin="0,10,0,0" HorizontalAlignment="Stretch"
-                      Command="{Binding PreviewCommand}" IsEnabled="{Binding HasSelection}">
+                      Command="{Binding StopCommand}" IsEnabled="{Binding IsWallpaperActive}">
                 <StackPanel Orientation="Horizontal">
-                  <PathIcon Data="{StaticResource IconPlay}" Width="14" Height="14" />
-                  <TextBlock Text="Preview" FontSize="14" FontWeight="SemiBold"
+                  <PathIcon Data="{StaticResource IconStop}" Width="14" Height="14" />
+                  <TextBlock Text="Stop Wallpaper" FontSize="14" FontWeight="SemiBold"
                              Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
@@ -774,9 +775,10 @@
                   </Grid.ColumnDefinitions>
                   <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
                     <TextBlock Classes="settingsTitle" Text="Minimize to tray when closing" />
-                    <TextBlock Classes="settingsDesc" Text="The close button hides the window to the tray; use Quit in the tray menu to stop the app." />
+                    <TextBlock Classes="settingsDesc" Text="{Binding TrayAvailabilityNote}" TextWrapping="Wrap" />
                   </StackPanel>
                   <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
+                                IsEnabled="{Binding IsTrayAvailable}"
                                 IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
                 </Grid>
                 <Border Classes="settingsDivider" />
@@ -844,10 +846,10 @@
                   </Grid.ColumnDefinitions>
                   <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
                     <TextBlock Classes="settingsTitle" Text="Pause previews when minimized" />
-                    <TextBlock Classes="settingsDesc" Text="Stops the details preview while the window is minimized or hidden in the tray." />
+                    <TextBlock Classes="settingsDesc" Text="Not available in the Linux shell yet; there is no in-app preview player." />
                   </StackPanel>
                   <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
-                                IsChecked="{Binding PausePreviewsWhenMinimized, Mode=TwoWay}" />
+                                IsEnabled="False" IsChecked="{Binding PausePreviewsWhenMinimized, Mode=TwoWay}" />
                 </Grid>
                 <Border Classes="settingsDivider" />
                 <Grid Margin="22,16">
@@ -857,10 +859,10 @@
                   </Grid.ColumnDefinitions>
                   <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
                     <TextBlock Classes="settingsTitle" Text="Pause previews when inactive" />
-                    <TextBlock Classes="settingsDesc" Text="Pauses the preview while another window has focus, and resumes it when you return." />
+                    <TextBlock Classes="settingsDesc" Text="Not available in the Linux shell yet; there is no in-app preview player." />
                   </StackPanel>
                   <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
-                                IsChecked="{Binding PausePreviewsWhenInactive, Mode=TwoWay}" />
+                                IsEnabled="False" IsChecked="{Binding PausePreviewsWhenInactive, Mode=TwoWay}" />
                 </Grid>
                 <Border Classes="settingsDivider" />
                 <Grid Margin="22,16">
@@ -902,10 +904,10 @@
                   </Grid.ColumnDefinitions>
                   <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
                     <TextBlock Classes="settingsTitle" Text="Reduce background activity when idle" />
-                    <TextBlock Classes="settingsDesc" Text="After 60 seconds in the background, pause the preview and release unused memory." />
+                    <TextBlock Classes="settingsDesc" Text="Not available in the Linux shell yet; there is no in-app preview player to pause." />
                   </StackPanel>
                   <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
-                                IsChecked="{Binding ReduceBackgroundActivityWhenIdle, Mode=TwoWay}" />
+                                IsEnabled="False" IsChecked="{Binding ReduceBackgroundActivityWhenIdle, Mode=TwoWay}" />
                 </Grid>
               </StackPanel>
             </Border>
@@ -1223,6 +1225,20 @@
                   <TextBlock Classes="settingsTitle" Text="System architecture" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="1" Classes="settingsValue" TextAlignment="Right"
                              MaxWidth="460" Text="{Binding ArchitectureText}" />
+                </Grid>
+                <Border Classes="settingsDivider" />
+                <Grid Margin="22,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Classes="settingsTitle" Text="Wallpaper backend" />
+                    <TextBlock Classes="settingsDesc" Text="{Binding CapabilityDetail}"
+                               TextWrapping="Wrap" MaxWidth="460" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Classes="settingsValue" TextAlignment="Right"
+                             MaxWidth="460" TextWrapping="Wrap" Text="{Binding CapabilitySummary}" />
                 </Grid>
                 <Border Classes="settingsDivider" />
                 <Grid Margin="22,16">

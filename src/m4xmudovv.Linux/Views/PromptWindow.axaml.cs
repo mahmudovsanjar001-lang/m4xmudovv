@@ -37,7 +37,8 @@ public partial class PromptWindow : Window
         };
 
         var result = await dialog.ShowDialog<string?>(owner);
-        return string.IsNullOrWhiteSpace(result) ? null : result;
+        // An empty string is a submitted value, not a cancel: callers validate it and show their own message.
+        return result;
     }
 
     /// <summary>Asks a yes/no question. Returns <see langword="true"/> when the user confirms.</summary>

@@ -41,9 +41,12 @@ public sealed class WallpaperLibraryStore
 
             // Legacy format: a bare array of wallpapers.
             if (json.TrimStart().StartsWith('['))
-                return new LibraryData { Wallpapers = JsonSerializer.Deserialize<List<WallpaperItem>>(json, JsonOptions) ?? new() };
+                return Normalize(new LibraryData
+                {
+                    Wallpapers = JsonSerializer.Deserialize<List<WallpaperItem>>(json, JsonOptions) ?? new()
+                });
 
-            return JsonSerializer.Deserialize<LibraryData>(json, JsonOptions) ?? new LibraryData();
+            return Normalize(JsonSerializer.Deserialize<LibraryData>(json, JsonOptions) ?? new LibraryData());
         }
         catch (JsonException ex)
         {
@@ -52,8 +55,38 @@ public sealed class WallpaperLibraryStore
             BackupCorruptLibrary();
             return new LibraryData();
         }
-        catch (IOException) { return new LibraryData(); }
-        catch (UnauthorizedAccessException) { return new LibraryData(); }
+        catch (IOException ex)
+        {
+            // A transient read error must not silently become an empty library: keep a backup so the next save
+            // cannot destroy the only copy of the user's favorites and playlists.
+            AppLog.Warn("library.json could not be read; a backup is kept and the library starts empty.", ex);
+            BackupCorruptLibrary();
+            return new LibraryData();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            AppLog.Warn("library.json could not be read; the library starts empty.", ex);
+            return new LibraryData();
+        }
+    }
+
+    /// <summary>
+    /// JSON can legally contain <c>null</c> for a list or a null element; both shells would crash before any
+    /// window exists. Normalise once at this trust boundary.
+    /// </summary>
+    private static LibraryData Normalize(LibraryData data)
+    {
+        data.Wallpapers = (data.Wallpapers ?? new())
+            .Where(item => item is not null && !string.IsNullOrWhiteSpace(item.FilePath))
+            .ToList();
+        data.Playlists = (data.Playlists ?? new())
+            .Where(playlist => playlist is not null && !string.IsNullOrWhiteSpace(playlist.Name))
+            .ToList();
+        foreach (var playlist in data.Playlists)
+            playlist.Items = (playlist.Items ?? new())
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .ToList();
+        return data;
     }
 
     private void BackupCorruptLibrary()
@@ -70,7 +103,7 @@ public sealed class WallpaperLibraryStore
         }
     }
 
-    public bool Save(IEnumerable<WallpaperItem> wallpapers, IEnumerable<Playlist> playlists)
+    public bool Save(IEnumerable<WallpaperItem>? wallpapers, IEnumerable<Playlist>? playlists)
     {
         try
         {
@@ -78,21 +111,25 @@ public sealed class WallpaperLibraryStore
             Directory.CreateDirectory(directory);
             var data = new LibraryData
             {
-                Wallpapers = wallpapers.Select(item => new WallpaperItem
-                {
-                    Title = item.Title,
-                    FilePath = item.FilePath,
-                    PreviewPath = item.PreviewPath,
-                    Type = item.Type,
-                    DurationLabel = item.DurationLabel,
-                    IsFavorite = item.IsFavorite
-                }).ToList(),
-                Playlists = playlists.Select(playlist => new Playlist
-                {
-                    Id = playlist.Id,
-                    Name = playlist.Name,
-                    Items = playlist.Items.ToList()
-                }).ToList()
+                Wallpapers = (wallpapers ?? Enumerable.Empty<WallpaperItem>())
+                    .Where(item => item is not null)
+                    .Select(item => new WallpaperItem
+                    {
+                        Title = item.Title,
+                        FilePath = item.FilePath,
+                        PreviewPath = item.PreviewPath,
+                        Type = item.Type,
+                        DurationLabel = item.DurationLabel,
+                        IsFavorite = item.IsFavorite
+                    }).ToList(),
+                Playlists = (playlists ?? Enumerable.Empty<Playlist>())
+                    .Where(playlist => playlist is not null)
+                    .Select(playlist => new Playlist
+                    {
+                        Id = playlist.Id,
+                        Name = playlist.Name,
+                        Items = (playlist.Items ?? new()).ToList()
+                    }).ToList()
             };
 
             // Write to a temp file and move it over, so a crash can never leave a half-written library

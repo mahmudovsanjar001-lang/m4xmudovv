@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
+using m4xmudovv.Services;
 
 namespace m4xmudovv.Models;
 
@@ -49,7 +50,7 @@ public sealed class Playlist : INotifyPropertyChanged
     public string CountText => Items.Count == 1 ? "1 wallpaper" : $"{Items.Count} wallpapers";
 
     public bool Contains(string filePath) =>
-        Items.Exists(path => string.Equals(path, filePath, StringComparison.OrdinalIgnoreCase));
+        Items.Exists(path => string.Equals(path, filePath, PathIdentity.Comparison));
 
     /// <summary>Call after changing <see cref="Items"/> so bound UI refreshes.</summary>
     public void RaiseContentChanged() => OnPropertyChanged(nameof(CountText));

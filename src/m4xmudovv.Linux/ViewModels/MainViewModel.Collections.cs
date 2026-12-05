@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using m4xmudovv.Linux.Services;
 using m4xmudovv.Linux.Services.Platform;
 using m4xmudovv.Models;
+using m4xmudovv.Services;
 using m4xmudovv.ViewModels;
 
 namespace m4xmudovv.Linux.ViewModels;
@@ -17,6 +19,10 @@ public sealed partial class MainViewModel
 {
     private SelectedMetadata _selectedMetadata = SelectedMetadata.Empty;
     private int _metadataVersion;
+
+    // Probing decodes image headers / video frames. One probe at a time keeps rapid selection from spawning
+    // many concurrent full decodes; stale requests drop out before doing the expensive work.
+    private readonly SemaphoreSlim _metadataGate = new(1, 1);
 
     // ======================================================================================
     //  Favorites
@@ -189,7 +195,11 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Moves a card to another card's position (drag and drop reordering).</summary>
-    public void MovePlaylistItemTo(WallpaperItem item, WallpaperItem target)
+    /// <param name="persist">
+    /// False while the pointer is moving: the in-memory order is updated for immediate feedback, but the JSON
+    /// write and playlist rebuild happen once on release via <see cref="CommitPlaylistOrder"/>.
+    /// </param>
+    public void MovePlaylistItemTo(WallpaperItem item, WallpaperItem target, bool persist = true)
     {
         if (_selectedPlaylist is null || ReferenceEquals(item, target)) return;
         var from = _selectedPlaylist.Items.FindIndex(path => SamePath(path, item.FilePath));
@@ -199,16 +209,37 @@ public sealed partial class MainViewModel
         _selectedPlaylist.Items.RemoveAt(from);
         _selectedPlaylist.Items.Insert(to, entry);
         _selectedPlaylist.RaiseContentChanged();
-        SavePlaylistOrder(_selectedPlaylist);
-        SaveLibrary();
-        RebuildPlaylists();
+
+        if (!persist)
+        {
+            // Keep the visible list in step without touching disk or re-running metadata.
+            var visualFrom = PlaylistWallpapers.IndexOf(item);
+            var visualTo = PlaylistWallpapers.IndexOf(target);
+            if (visualFrom >= 0 && visualTo >= 0 && visualFrom != visualTo)
+                PlaylistWallpapers.Move(visualFrom, visualTo);
+            return;
+        }
+
+        CommitPlaylistOrder();
         SelectedWallpaper = item;
         StatusText = $"Moved “{item.Title}”.";
     }
 
+    /// <summary>Persists the order produced by a drag and rebuilds the derived collections once.</summary>
+    public void CommitPlaylistOrder()
+    {
+        if (_selectedPlaylist is null) return;
+        SavePlaylistOrder(_selectedPlaylist);
+        SaveLibrary();
+        RebuildPlaylists();
+    }
+
     internal void RebuildPlaylists()
     {
-        foreach (var playlist in Playlists) RefreshPlaylistCover(playlist);
+        // One path→item map per rebuild: covers and the open playlist both need it, and resolving a path
+        // per comparison made this O(playlists × items × library).
+        var byPath = BuildPathMap();
+        foreach (var playlist in Playlists) RefreshPlaylistCover(playlist, byPath);
 
         PlaylistWallpapers.Clear();
         if (_selectedPlaylist is not null)
@@ -219,8 +250,6 @@ public sealed partial class MainViewModel
             }
             else
             {
-                var byPath = new Dictionary<string, WallpaperItem>(StringComparer.OrdinalIgnoreCase);
-                foreach (var wallpaper in Wallpapers) byPath[wallpaper.FilePath] = wallpaper;
                 foreach (var path in _selectedPlaylist.Items)
                     if (byPath.TryGetValue(path, out var wallpaper)) PlaylistWallpapers.Add(wallpaper);
             }
@@ -236,13 +265,20 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ItemCountText));
     }
 
-    internal void RefreshPlaylistCover(Playlist playlist)
+    private Dictionary<string, WallpaperItem> BuildPathMap()
     {
+        var byPath = new Dictionary<string, WallpaperItem>(PathIdentity.Comparer);
+        foreach (var wallpaper in Wallpapers) byPath[wallpaper.FilePath] = wallpaper;
+        return byPath;
+    }
+
+    internal void RefreshPlaylistCover(Playlist playlist, Dictionary<string, WallpaperItem>? byPath = null)
+    {
+        byPath ??= BuildPathMap();
         object? cover = null;
         foreach (var path in playlist.Items)
         {
-            var wallpaper = Wallpapers.FirstOrDefault(item => SamePath(item.FilePath, path));
-            if (wallpaper?.Thumbnail is { } thumbnail)
+            if (byPath.TryGetValue(path, out var wallpaper) && wallpaper.Thumbnail is { } thumbnail)
             {
                 cover = thumbnail;
                 break;
@@ -315,13 +351,25 @@ public sealed partial class MainViewModel
 
         if (item.Type == WallpaperType.Image)
         {
-            resolution = await Task.Run(() => ReadImageSize(path));
+            await _metadataGate.WaitAsync();
+            try
+            {
+                if (version != _metadataVersion) return;
+                resolution = await Task.Run(() => ReadImageSize(path));
+            }
+            finally { _metadataGate.Release(); }
         }
         else if (item.Type == WallpaperType.Video)
         {
-            var probed = await Task.Run(() => ProbeVideo(path));
-            resolution = probed.Resolution;
-            duration = probed.Duration;
+            await _metadataGate.WaitAsync();
+            try
+            {
+                if (version != _metadataVersion) return;
+                var probed = await Task.Run(() => ProbeVideo(path));
+                resolution = probed.Resolution;
+                duration = probed.Duration;
+            }
+            finally { _metadataGate.Release(); }
         }
 
         if (version != _metadataVersion) return;

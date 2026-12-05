@@ -19,6 +19,7 @@ internal abstract class WallpaperBackendBase : IWallpaperBackend
     private readonly object _helperGate = new();
     private readonly List<ManagedProcess> _helpers = new();
     private bool _helpersPaused;
+    private volatile bool _shutdownRequested;
 
     protected WallpaperBackendBase(string name, bool supportsImages, bool supportsVideo, bool supportsHtml, string? limitation)
     {
@@ -62,10 +63,22 @@ internal abstract class WallpaperBackendBase : IWallpaperBackend
             var fileProblem = ValidateFile(wallpaper);
             if (fileProblem is not null) return fileProblem;
 
-            return await ApplyCoreAsync(wallpaper, options, cancellationToken).ConfigureAwait(false);
+            var result = await ApplyCoreAsync(wallpaper, options, cancellationToken).ConfigureAwait(false);
+
+            // Shutdown may have started while the backend was awaiting a helper. Do not leave a wallpaper
+            // running after the app has already torn everything down.
+            if (_shutdownRequested)
+            {
+                StopHelpers();
+                return WallpaperApplyResult.Fail($"Applying “{wallpaper.Title}” was cancelled because the application is closing.");
+            }
+
+            return result;
         }
         catch (OperationCanceledException)
         {
+            // A helper started before the cancellation must not keep playing after the caller gave up.
+            StopHelpers();
             return WallpaperApplyResult.Fail($"Applying “{wallpaper.Title}” was cancelled.");
         }
         catch (Exception exception)
@@ -122,11 +135,22 @@ internal abstract class WallpaperBackendBase : IWallpaperBackend
     /// <summary>Starts a long-running helper and tracks it for pause and teardown.</summary>
     protected ManagedProcess? StartHelper(string executable, IReadOnlyList<string> arguments, bool canPause)
     {
+        if (_shutdownRequested) return null;
+
         var process = ManagedProcess.Start(executable, arguments, canPause);
         if (process is not null)
         {
             lock (_helperGate)
             {
+                // Shutdown can race the start: if it ran between the check above and here, stop the new helper
+                // immediately instead of adding it after the list was cleared.
+                if (_shutdownRequested)
+                {
+                    process.Stop();
+                    process.Dispose();
+                    return null;
+                }
+
                 _helpers.Add(process);
             }
             AppLog.Info($"Started helper '{executable}' (pid {GetPid(process)}).");
@@ -140,7 +164,9 @@ internal abstract class WallpaperBackendBase : IWallpaperBackend
         string wallpaperTitle,
         CancellationToken cancellationToken)
     {
-        await Task.Delay(450, cancellationToken).ConfigureAwait(false);
+        // Give compositor handshakes and codec probing enough time: a helper that dies at 600 ms would
+        // otherwise be reported as a success that silently disappears right after the apply returns.
+        await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
         if (process.IsRunning) return null;
 
         var diagnostics = process.Diagnostics;
@@ -213,41 +239,75 @@ internal abstract class WallpaperBackendBase : IWallpaperBackend
     public virtual Task PauseAsync(CancellationToken cancellationToken)
     {
         // There is no separate resume method in IWallpaperHost, so this toggles playback where the helper supports it.
-        if (_helpersPaused)
+        // The flag and the helper list are guarded by _helperGate so a pause cannot race StopHelpers or another pause.
+        bool wasPaused;
+        ManagedProcess[] helpers;
+        lock (_helperGate)
+        {
+            wasPaused = _helpersPaused;
+            helpers = _helpers.ToArray();
+        }
+
+        if (wasPaused)
         {
             var resumed = false;
-            foreach (var helper in Snapshot())
+            foreach (var helper in helpers)
                 resumed |= helper.Resume();
-            _helpersPaused = !resumed;
+
+            lock (_helperGate)
+            {
+                if (resumed) _helpersPaused = false;
+            }
             AppLog.Info(resumed ? $"{Name}: helper playback resumed." : $"{Name}: nothing to resume.");
         }
         else
         {
             var paused = false;
-            foreach (var helper in Snapshot())
+            foreach (var helper in helpers)
                 paused |= helper.Pause();
-            _helpersPaused = paused;
+
+            lock (_helperGate)
+            {
+                if (paused) _helpersPaused = true;
+            }
             AppLog.Info(paused ? $"{Name}: helper playback paused." : $"{Name}: pause is not available for this backend.");
         }
 
         return Task.CompletedTask;
     }
 
-    public virtual Task StopAsync(CancellationToken cancellationToken)
+    public virtual async Task StopAsync(CancellationToken cancellationToken)
     {
         AppLog.Info($"{Name}: stopping wallpaper helpers.");
-        StopHelpers();
-        return Task.CompletedTask;
+
+        // Wait for an in-flight apply to finish before tearing down, otherwise the apply can start a helper
+        // after StopHelpers cleared the list and the wallpaper keeps playing despite the user stopping it.
+        try
+        {
+            await _applyGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            StopHelpers();
+            throw;
+        }
+
+        try
+        {
+            StopHelpers();
+        }
+        finally
+        {
+            _applyGate.Release();
+        }
     }
 
-    public virtual void Shutdown() => StopHelpers();
-
-    private ManagedProcess[] Snapshot()
+    public virtual void Shutdown()
     {
-        lock (_helperGate)
-        {
-            return _helpers.ToArray();
-        }
+        // Shutdown is synchronous (the UI thread cannot await), so mark the backend first: an apply that is
+        // between starting and returning its result will see the flag and stop the helper it created.
+        _shutdownRequested = true;
+        StopHelpers();
     }
 
     private static int GetPid(ManagedProcess process)

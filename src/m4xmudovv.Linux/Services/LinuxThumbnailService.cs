@@ -20,7 +20,7 @@ namespace m4xmudovv.Linux.Services;
 public sealed class LinuxThumbnailService
 {
     private const int Width = 480;
-    private const int VideoFrameSecond = 1;
+    private const int VideoFrameSecond = 0;
 
     private readonly string _cacheRoot = Path.Combine(
         AppPaths.DataRoot,
@@ -74,8 +74,9 @@ public sealed class LinuxThumbnailService
             if (ffmpeg is null) return null;
 
             Directory.CreateDirectory(_cacheRoot);
-            var temporary = cached + ".tmp.jpg";
-            TryDelete(temporary);
+            // Two cards can request the same video before the cache exists. A unique temporary name keeps the
+            // concurrent ffmpeg runs from truncating each other's file before it is moved into the cache.
+            var temporary = Path.Combine(_cacheRoot, Path.GetRandomFileName() + ".jpg");
 
             var result = await ProcessRunner.RunAsync(ffmpeg,
                 [

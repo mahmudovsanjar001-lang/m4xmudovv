@@ -59,9 +59,11 @@ internal sealed class GnomeWallpaperBackend : WallpaperBackendBase
         return WallpaperApplyResult.Ok(message);
     }
 
+    // org.gnome.desktop.background picture-options accepts: none, wallpaper, centered, scaled,
+    // stretched, zoom, spanned. "scaled" is the fit-to-screen value; there is no "fit" choice.
     private static string FitMode(WallpaperFitMode fit) => fit switch
     {
-        WallpaperFitMode.Fit => "fit",
+        WallpaperFitMode.Fit => "scaled",
         WallpaperFitMode.Stretch => "stretched",
         WallpaperFitMode.Center => "centered",
         WallpaperFitMode.Span => "spanned",

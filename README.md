@@ -84,11 +84,11 @@ The cross-platform `Makefile` wraps the common commands:
 
 ```bash
 make            # same as make help
-make test       # python3 tests/widgets_review_tests.py
+make test       # run tests/widgets_review_tests.py and tests/linux_shell_tests.py
 make build      # dotnet build -c Release
 make publish    # dotnet publish to publish/
 make installer  # ./build-installer.sh
-make clean      # dotnet clean + remove publish/ and dist/
+make clean      # clean both projects and remove publish/, publish-linux/ and dist/
 ```
 
 CI compiles and publishes on Ubuntu (`.github/workflows/cross-platform-build.yml`) to prove the build pipeline is cross-platform, while the tagged release installer is built on Windows. Runtime checks still require a real Windows desktop.
@@ -175,12 +175,13 @@ Your library, settings, logs and thumbnails live in `${XDG_DATA_HOME:-$HOME/.loc
 
 The Avalonia UI runs on X11 and Wayland desktops, but Linux has no single wallpaper API. Wallpaper application is compositor-specific and depends on helpers available on `PATH`:
 
-- **GNOME:** static images via `gsettings`. Video needs a GNOME live-wallpaper extension.
-- **KDE Plasma:** static images via `plasma-apply-wallpaperimage`. Video needs a plugin such as Smart Video Wallpaper.
+- **GNOME:** static images via `gsettings`. Video wallpapers are not supported by this build; a live-wallpaper extension would have to be managed separately.
+- **KDE Plasma:** static images via `plasma-apply-wallpaperimage`. Video wallpapers are not supported by this build; a plugin such as Smart Video Wallpaper can be configured separately.
 - **Hyprland:** static images via `hyprctl`/`hyprpaper`, video via `mpvpaper`.
 - **sway / wlroots:** static images via `swww`, video via `mpvpaper`.
 - **Plain X11:** static images via `feh` or `nitrogen`, video via `xwinwrap` + `mpv`.
 - **HTML wallpapers:** not supported in the first Linux release.
+- **In-app preview:** not available yet; the details panel shows metadata and the Preview button is omitted.
 - **Windows-only features:** Rainmeter widgets, lock-screen integration, the Windows installer and the WPF/Win32 desktop host are not part of the Linux shell.
 - The Linux wallpaper host reports its capabilities at runtime and names the missing helper when a type is unsupported, instead of pretending it was applied.
 
