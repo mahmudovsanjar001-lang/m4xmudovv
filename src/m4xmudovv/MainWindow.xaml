@@ -722,6 +722,12 @@
                                 <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Glass effect" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Use a subtle translucent glass style without restarting the app." TextWrapping="Wrap" /></StackPanel>
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Glass effect" IsChecked="{Binding GlassEffectEnabled, Mode=TwoWay}" />
                             </Grid>
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Grid Margin="22,16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Snow effect" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Show a light, sparse snowfall over the app. It is disabled by default and can be turned off anytime." TextWrapping="Wrap" /></StackPanel>
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Snow effect" IsChecked="{Binding SnowEffectEnabled, Mode=TwoWay}" />
+                            </Grid>
                         </StackPanel>
                     </Border>
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Performance" />
@@ -1086,6 +1092,8 @@
                   </StackPanel>
                 </ScrollViewer>
             </Grid>
+            <!-- Lightweight, click-through overlay. MainWindow drives a small fixed particle set at 20 FPS. -->
+            <Canvas x:Name="SnowCanvas" Grid.RowSpan="2" Grid.ColumnSpan="3" Panel.ZIndex="100" IsHitTestVisible="False" Visibility="Collapsed" />
         </Grid>
     </Border>
 </Window>

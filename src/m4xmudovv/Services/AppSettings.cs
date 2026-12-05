@@ -37,6 +37,7 @@ public sealed class AppSettings
     public bool DesktopWallpaperSoundEnabled { get; set; } = true;
     public bool ApplyToLockScreen { get; set; }
     public bool GlassEffectEnabled { get; set; }
+    public bool SnowEffectEnabled { get; set; }
 
     /// <summary>The lock screen was set through the administrator (registry) fallback and can be handed back to Windows.</summary>
     public bool LockScreenPolicyApplied { get; set; }

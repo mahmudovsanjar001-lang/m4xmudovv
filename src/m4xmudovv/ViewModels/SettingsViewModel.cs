@@ -160,6 +160,12 @@ public sealed class SettingsViewModel : ObservableObject
         set => Commit(nameof(AppSettings.GlassEffectEnabled), () => _settings.GlassEffectEnabled = value, nameof(GlassEffectEnabled));
     }
 
+    public bool SnowEffectEnabled
+    {
+        get => _settings.SnowEffectEnabled;
+        set => Commit(nameof(AppSettings.SnowEffectEnabled), () => _settings.SnowEffectEnabled = value, nameof(SnowEffectEnabled));
+    }
+
     // ---------------- Playback ----------------
     public double DefaultVolumePercent
     {

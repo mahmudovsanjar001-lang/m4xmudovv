@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Ellipse = System.Windows.Shapes.Ellipse;
 using Microsoft.Win32;
 using m4xmudovv.Models;
 using m4xmudovv.Services;
@@ -26,6 +27,9 @@ public partial class MainWindow : Window
     private readonly DesktopWallpaperHost _wallpaperHost = new();
     private readonly ObservableCollection<WallpaperItem> _wallpapers = new();
     private readonly DispatcherTimer _playbackTimer;
+    private readonly DispatcherTimer _snowTimer;
+    private readonly List<Snowflake> _snowflakes = new();
+    private readonly Random _snowRandom = new(0x4D584D);
     private WallpaperItem? _selectedWallpaper;
     private readonly DispatcherTimer _hoverDelayTimer;
     private readonly CancellationTokenSource _lifetime = new();
@@ -63,6 +67,16 @@ public partial class MainWindow : Window
     private bool _restoredAppliedWallpaper;
     private bool _gamingWasActive;
 
+    private sealed class Snowflake
+    {
+        public required Ellipse Shape { get; init; }
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double Speed { get; init; }
+        public double Drift { get; init; }
+        public double Phase { get; set; }
+    }
+
     public MainWindow(SettingsService settingsService, ThemeService themeService, bool startedFromWindows = false)
     {
         // Settings must exist before InitializeComponent: controls raise events while the XAML loads.
@@ -85,6 +99,8 @@ public partial class MainWindow : Window
 
         _playbackTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _playbackTimer.Tick += PlaybackTimer_OnTick;
+        _snowTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        _snowTimer.Tick += SnowTimer_OnTick;
         PreviewFrame.SizeChanged += (_, e) =>
             PreviewFrame.Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height), 10, 10);
         _hoverDelayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Max(1, _settings.HoverPreviewDelayMs)) };
@@ -105,8 +121,8 @@ public partial class MainWindow : Window
             if (_page == AppPage.Settings) _settingsVm.RefreshStartupState();   // it may have been changed in Task Manager meanwhile
         };
         Deactivated += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); };
-        StateChanged += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); CaptureWindowBounds(); };
-        IsVisibleChanged += (_, _) => { if (IsVisible) _boundsReady = true; UpdateBackgroundState(); };
+        StateChanged += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); UpdateSnowfallActivity(); CaptureWindowBounds(); };
+        IsVisibleChanged += (_, _) => { if (IsVisible) _boundsReady = true; UpdateBackgroundState(); UpdateSnowfallActivity(); };
         LocationChanged += (_, _) => CaptureWindowBounds();
         SizeChanged += (_, _) => CaptureWindowBounds();
 
@@ -117,6 +133,7 @@ public partial class MainWindow : Window
         _tray.SettingsRequested += () => Dispatcher.BeginInvoke(new Action(() => { ShowFromTray(); ShowSettingsPage(); }));
         _tray.ExitRequested += () => Dispatcher.BeginInvoke(new Action(ExitApplication));
         SystemEvents.SessionSwitch += SystemEvents_SessionSwitch;
+        ConfigureSnowEffect(_settings.SnowEffectEnabled);
 
         ApplyPlaybackDefaults();
         LoadLibrary();
@@ -947,6 +964,9 @@ public partial class MainWindow : Window
             case nameof(AppSettings.GlassEffectEnabled):
                 GlassEffectService.Apply(this, WindowSurface, _settings.GlassEffectEnabled);
                 break;
+            case nameof(AppSettings.SnowEffectEnabled):
+                ConfigureSnowEffect(_settings.SnowEffectEnabled);
+                break;
             case nameof(AppSettings.DefaultVolume):
                 _syncing = true;
                 try { VolumeSlider.Value = _settings.DefaultVolume; }
@@ -982,6 +1002,85 @@ public partial class MainWindow : Window
             case nameof(AppSettings.ThumbnailQuality):
                 _ = RebuildThumbnailsAsync();
                 break;
+        }
+    }
+
+    private void ConfigureSnowEffect(bool enabled)
+    {
+        if (!enabled)
+        {
+            _snowTimer.Stop();
+            _snowflakes.Clear();
+            SnowCanvas.Children.Clear();
+            SnowCanvas.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        SnowCanvas.Visibility = Visibility.Visible;
+        UpdateSnowfallActivity();
+    }
+
+    private void UpdateSnowfallActivity()
+    {
+        if (_settings.SnowEffectEnabled && IsVisible && WindowState != WindowState.Minimized)
+        {
+            SnowCanvas.Visibility = Visibility.Visible;
+            _snowTimer.Start();
+        }
+        else
+        {
+            _snowTimer.Stop();
+        }
+    }
+
+    private void SnowTimer_OnTick(object? sender, EventArgs e)
+    {
+        var width = SnowCanvas.ActualWidth;
+        var height = SnowCanvas.ActualHeight;
+        if (width <= 1 || height <= 1) return;
+
+        if (_snowflakes.Count == 0)
+        {
+            const int count = 24;
+            for (var i = 0; i < count; i++)
+            {
+                var size = 1.4 + _snowRandom.NextDouble() * 2.2;
+                var flake = new Snowflake
+                {
+                    Shape = new Ellipse
+                    {
+                        Width = size,
+                        Height = size,
+                        Fill = Brushes.White,
+                        Opacity = 0.28 + _snowRandom.NextDouble() * 0.38,
+                        IsHitTestVisible = false
+                    },
+                    X = _snowRandom.NextDouble() * width,
+                    Y = _snowRandom.NextDouble() * height,
+                    Speed = 12 + _snowRandom.NextDouble() * 18,
+                    Drift = 5 + _snowRandom.NextDouble() * 8,
+                    Phase = _snowRandom.NextDouble() * Math.PI * 2
+                };
+                _snowflakes.Add(flake);
+                SnowCanvas.Children.Add(flake.Shape);
+            }
+        }
+
+        const double seconds = 0.05;
+        foreach (var flake in _snowflakes)
+        {
+            flake.Y += flake.Speed * seconds;
+            flake.Phase += seconds * 0.7;
+            flake.X += Math.Sin(flake.Phase) * flake.Drift * seconds;
+            if (flake.Y > height + 6)
+            {
+                flake.Y = -6;
+                flake.X = _snowRandom.NextDouble() * width;
+            }
+            if (flake.X < -6) flake.X = width + 4;
+            if (flake.X > width + 6) flake.X = -4;
+            Canvas.SetLeft(flake.Shape, flake.X);
+            Canvas.SetTop(flake.Shape, flake.Y);
         }
     }
 
@@ -1324,6 +1423,8 @@ public partial class MainWindow : Window
         _cleanedUp = true;
         StopHoverPreview();
         _idleTimer.Stop();
+        _snowTimer.Stop();
+        _snowflakes.Clear();
         _lifetime.Cancel();
         SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
         _wallpaperHost.Shutdown();
