@@ -48,6 +48,8 @@ public sealed class MainViewModel : ObservableObject
         if (_settings.LastSelectedPath is { } last)
             _selectedWallpaper = Wallpapers.FirstOrDefault(item => SamePath(item.FilePath, last));
         _selectedWallpaper ??= Wallpapers.FirstOrDefault();
+        // The command was created before the initial selection, so its CanExecute must be refreshed once.
+        ((RelayCommand)RemoveCommand).RaiseCanExecuteChanged();
     }
 
     public AppSettings Settings => _settingsService.Settings;
@@ -56,7 +58,9 @@ public sealed class MainViewModel : ObservableObject
 
     public LinuxCapabilities Capabilities { get; }
 
-    public string CapabilitySummary => $"{Capabilities.BackendName} · {Capabilities.SessionType.ToUpperInvariant()} · {Capabilities.Desktop}";
+    public string CapabilitySummary => string.IsNullOrEmpty(Capabilities.SessionType)
+        ? $"{Capabilities.BackendName} · Linux"
+        : $"{Capabilities.BackendName} · {char.ToUpperInvariant(Capabilities.SessionType[0])}{Capabilities.SessionType[1..]}";
 
     public string CapabilityDetail => Capabilities.Limitation ?? Capabilities.Summary;
 
@@ -71,13 +75,32 @@ public sealed class MainViewModel : ObservableObject
             _settingsService.ScheduleSave();
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasSelection));
+            OnPropertyChanged(nameof(HasNoSelection));
+            OnPropertyChanged(nameof(IsSelectedVideo));
             OnPropertyChanged(nameof(SelectedTitle));
             OnPropertyChanged(nameof(SelectedPath));
+            OnPropertyChanged(nameof(SelectedType));
             ((RelayCommand)RemoveCommand).RaiseCanExecuteChanged();
         }
     }
 
     public bool HasSelection => _selectedWallpaper is not null;
+    public bool HasNoSelection => _selectedWallpaper is null;
+
+    /// <summary>Volume, speed and sound only apply to video wallpapers; images ignore them.</summary>
+    public bool IsSelectedVideo => _selectedWallpaper?.Type == WallpaperType.Video;
+
+    public string LibraryCount => Wallpapers.Count switch
+    {
+        0 => "No wallpapers yet",
+        1 => "1 wallpaper",
+        _ => $"{Wallpapers.Count} wallpapers"
+    };
+
+    public bool IsLibraryEmpty => Wallpapers.Count == 0;
+
+    public bool HasWallpapers => Wallpapers.Count > 0;
+
     public string SelectedTitle => _selectedWallpaper?.Title ?? "No wallpaper selected";
     public string SelectedPath => _selectedWallpaper?.FilePath ?? "Add a video, image or HTML file to get started.";
     public string SelectedType => _selectedWallpaper?.TypeLabel ?? string.Empty;
@@ -192,6 +215,9 @@ public sealed class MainViewModel : ObservableObject
         }
         if (added == 0) { StatusText = "Those files are already in the library."; return; }
         SaveLibrary();
+        OnPropertyChanged(nameof(LibraryCount));
+        OnPropertyChanged(nameof(IsLibraryEmpty));
+        OnPropertyChanged(nameof(HasWallpapers));
         SelectedWallpaper ??= Wallpapers[^1];
         StatusText = $"Added {added} wallpaper{(added == 1 ? "" : "s")}.";
         await Task.CompletedTask;
@@ -254,6 +280,9 @@ public sealed class MainViewModel : ObservableObject
         if (_selectedWallpaper is null) return;
         var removed = _selectedWallpaper;
         Wallpapers.Remove(removed);
+        OnPropertyChanged(nameof(LibraryCount));
+        OnPropertyChanged(nameof(IsLibraryEmpty));
+        OnPropertyChanged(nameof(HasWallpapers));
         SelectedWallpaper = Wallpapers.FirstOrDefault();
         if (SamePath(Settings.LastAppliedWallpaperPath ?? string.Empty, removed.FilePath))
             Settings.LastAppliedWallpaperPath = null;

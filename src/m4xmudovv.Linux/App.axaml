@@ -2,6 +2,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="m4xmudovv.Linux.App"
              RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- Keep Fluent's accent controls on the m4xmudovv brand colour instead of the stock blue. -->
+    <Color x:Key="SystemAccentColor">#DDE6FF</Color>
+    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#DDE6FF" />
+    <SolidColorBrush x:Key="SliderThumbBackground" Color="#DDE6FF" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#DDE6FF" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#DDE6FF" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#101216" />
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
   </Application.Styles>
