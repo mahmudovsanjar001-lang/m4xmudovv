@@ -50,8 +50,6 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _playlistTimer;
     private readonly DispatcherTimer _gamingTimer;
     private readonly GamingModeService _gamingMode = new();
-    private readonly WidgetCatalogService _widgetCatalog;
-    private readonly WidgetManager _widgetManager;
     private readonly HashSet<string> _suspendReasons = new();   // why the details preview is currently paused
     private LibraryCategory _category = LibraryCategory.All;
     private bool _syncing = true;            // true while defaults are pushed into controls: do not write them back to settings
@@ -66,6 +64,7 @@ public partial class MainWindow : Window
     private readonly bool _startedFromWindows;
     private bool _restoredAppliedWallpaper;
     private bool _gamingWasActive;
+    private bool _desktopWallpaperPaused;
 
     private sealed class Snowflake
     {
@@ -84,16 +83,13 @@ public partial class MainWindow : Window
         _settings = settingsService.Settings;
         _themeService = themeService;
         _startedFromWindows = startedFromWindows;
-        _widgetCatalog = new WidgetCatalogService();
-        _widgetManager = new WidgetManager(_settings, _settingsService, _widgetCatalog);
         _thumbnailService.Quality = _settings.ThumbnailQuality;
         _settingsVm = new SettingsViewModel(_settings, _settingsService, _thumbnailService, GetLibraryStats);
 
         InitializeComponent();
+        LocalizationService.Apply(this, _settings.Language);
         SettingsPage.DataContext = _settingsVm;
         AboutPage.DataContext = _settingsVm;
-        SourceInitialized += (_, _) => GlassEffectService.Apply(this, WindowSurface, _settings.GlassEffectEnabled);
-        Loaded += (_, _) => GlassEffectService.Apply(this, WindowSurface, _settings.GlassEffectEnabled);
         AppLog.Info($"m4xmudovv started (pid {Environment.ProcessId}). Log file: {AppLog.LogPath}");
         RestoreWindowBounds();
 
@@ -146,7 +142,6 @@ public partial class MainWindow : Window
         UpdateBackgroundState();
         UpdateAutomationTimers();
         Loaded += MainWindow_OnLoaded;
-        RefreshWidgetCatalog();
     }
 
     private void LoadLibrary()
@@ -219,7 +214,6 @@ public partial class MainWindow : Window
     private async void MainWindow_OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= MainWindow_OnLoaded;
-        _widgetManager.RestoreEnabledWidgets();
         if (_wallpapers.Count == 0)
         {
             StatusText.Text = "Ready to preview";
@@ -442,6 +436,8 @@ public partial class MainWindow : Window
     private void SelectWallpaper(WallpaperItem item, bool autoPlay = true)
     {
         _selectedWallpaper = item;
+        _desktopWallpaperPaused = false;
+        if (StopResumeLabel is not null) StopResumeLabel.Text = "Stop";
         UpdateDetailsFavoriteGlyph();
         _resumeWhenUnsuspended = false;
         _settings.LastSelectedPath = item.FilePath;
@@ -510,6 +506,39 @@ public partial class MainWindow : Window
                 StatusText.Text = $"Loading {item.Title}";
             }
             catch (Exception ex) { ShowPreviewError($"Unable to open video: {ex.Message}"); }
+        }
+    }
+
+    private async void StopResume_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_selectedWallpaper is null)
+        {
+            StatusText.Text = "Select a wallpaper first";
+            return;
+        }
+
+        try
+        {
+            if (!_desktopWallpaperPaused)
+            {
+                await _wallpaperHost.PauseAsync(_lifetime.Token);
+                _desktopWallpaperPaused = true;
+                StopResumeLabel.Text = "Resume";
+                StatusText.Text = _selectedWallpaper.Type == WallpaperType.Image ? "Static wallpaper is already stopped" : "Desktop wallpaper stopped";
+            }
+            else
+            {
+                await ApplyWallpaperAsync(_selectedWallpaper, GetApplyOptions(), showFailureDialog: true, applyLockScreen: false);
+                _desktopWallpaperPaused = false;
+                StopResumeLabel.Text = "Stop";
+                StatusText.Text = "Desktop wallpaper resumed";
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            AppLog.Error("Stop/Resume failed.", ex);
+            StatusText.Text = "Could not change desktop wallpaper state";
         }
     }
 
@@ -730,6 +759,8 @@ public partial class MainWindow : Window
         if (result.Success)
         {
             // Persist only after DesktopWallpaper/LibVLC verification has reported success.
+            _desktopWallpaperPaused = false;
+            if (StopResumeLabel is not null) StopResumeLabel.Text = "Stop";
             _settings.LastAppliedWallpaperPath = item.FilePath;
             _settings.LastAppliedFitMode = options.FitMode.ToString();
             _settings.LastAppliedSpeed = options.SpeedRatio;
@@ -953,17 +984,15 @@ public partial class MainWindow : Window
             case nameof(AppSettings.PlaylistIntervalMinutes):
             case nameof(AppSettings.GamingModeEnabled):
                 UpdateAutomationTimers();
-                _widgetManager.ConfigureGamingMode(_settings.GamingModeEnabled);
                 break;
             case nameof(AppSettings.HoverPreviewEnabled):
                 if (!_settings.HoverPreviewEnabled) StopHoverPreview();
                 break;
             case nameof(AppSettings.Theme):
                 _themeService.Apply(_settings.Theme);
-                GlassEffectService.Apply(this, WindowSurface, _settings.GlassEffectEnabled);
                 break;
-            case nameof(AppSettings.GlassEffectEnabled):
-                GlassEffectService.Apply(this, WindowSurface, _settings.GlassEffectEnabled);
+            case nameof(AppSettings.Language):
+                LocalizationService.Apply(this, _settings.Language);
                 break;
             case nameof(AppSettings.SnowEffectEnabled):
                 ConfigureSnowEffect(_settings.SnowEffectEnabled);
@@ -1431,7 +1460,6 @@ public partial class MainWindow : Window
         _wallpaperHost.Shutdown();
         _tray.Dispose();
         _settingsService.Flush();
-        _widgetManager.Dispose();
     }
 
     private void SystemEvents_SessionSwitch(object? sender, SessionSwitchEventArgs e)

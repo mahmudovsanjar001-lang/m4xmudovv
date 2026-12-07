@@ -5,6 +5,8 @@ namespace m4xmudovv.Services;
 
 public enum AppTheme { System, Dark, Light }
 
+public enum AppLanguage { English, Uzbek, Russian }
+
 public enum ThumbnailQuality { Low, Balanced, High }
 
 public enum LibraryCategory { All, Images, Videos }
@@ -36,7 +38,7 @@ public sealed class AppSettings
     public bool MutePreviewsByDefault { get; set; }
     public bool DesktopWallpaperSoundEnabled { get; set; } = true;
     public bool ApplyToLockScreen { get; set; }
-    public bool GlassEffectEnabled { get; set; }
+    public AppLanguage Language { get; set; } = AppLanguage.English;
     public bool SnowEffectEnabled { get; set; }
 
     /// <summary>The lock screen was set through the administrator (registry) fallback and can be handed back to Windows.</summary>
@@ -75,7 +77,6 @@ public sealed class AppSettings
     // ---- Gaming ----
     public bool GamingModeEnabled { get; set; }
     public bool GamingModeRestoreWallpaper { get; set; } = true;
-    public List<WidgetInstanceState> WidgetStates { get; set; } = new();
 
     /// <summary>Optional https URL of a JSON update feed: {"version":"1.2.0","url":"https://..."}. Empty = no update source.</summary>
     public string UpdateFeedUrl { get; set; } = string.Empty;
@@ -88,6 +89,7 @@ public sealed class AppSettings
         HoverPreviewDelayMs = Math.Clamp(HoverPreviewDelayMs, 0, 2000);
         if (!Enum.IsDefined(Theme)) Theme = AppTheme.Dark;
         if (!Enum.IsDefined(ThumbnailQuality)) ThumbnailQuality = ThumbnailQuality.Balanced;
+        if (!Enum.IsDefined(Language)) Language = AppLanguage.English;
         if (!Enum.IsDefined(LastCategory)) LastCategory = LibraryCategory.All;
         if (WindowWidth < 0 || double.IsNaN(WindowWidth)) WindowWidth = 0;
         if (WindowHeight < 0 || double.IsNaN(WindowHeight)) WindowHeight = 0;
@@ -96,16 +98,6 @@ public sealed class AppSettings
         PlaylistIntervalMinutes = PlaylistIntervalMinutes is 5 or 15 or 30 or 60 ? PlaylistIntervalMinutes : 15;
         PlaylistIndex = Math.Max(0, PlaylistIndex);
         PlaylistOrders ??= new(StringComparer.OrdinalIgnoreCase);
-        WidgetStates ??= new();
-        WidgetStates.RemoveAll(widget => widget is null || string.IsNullOrWhiteSpace(widget.WidgetId));
-        foreach (var widget in WidgetStates)
-        {
-            widget.Left = double.IsFinite(widget.Left) ? Math.Clamp(widget.Left, -100000, 100000) : 40;
-            widget.Top = double.IsFinite(widget.Top) ? Math.Clamp(widget.Top, -100000, 100000) : 40;
-            widget.Width = Math.Clamp(widget.Width, 160, 1200);
-            widget.Height = Math.Clamp(widget.Height, 90, 900);
-            widget.Options ??= new(StringComparer.OrdinalIgnoreCase);
-        }
         LastAppliedSpeed = double.IsNaN(LastAppliedSpeed) ? 1.0 : Math.Clamp(LastAppliedSpeed, 0.25, 4);
         UpdateFeedUrl ??= string.Empty;
     }
