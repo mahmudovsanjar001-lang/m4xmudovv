@@ -24,4 +24,4 @@ def test_stop_resume_and_languages():
     assert "AppLanguage" in settings and "English" in xaml and "Uzbek" in xaml and "Russian" in xaml
 
 if __name__ == "__main__":
-    test_widgets_removed(); test_stop_resume_and_languages(); print("v3.3.3 contract tests passed")
+    test_widgets_removed(); test_stop_resume_and_languages(); print("widget/language contract tests passed")
