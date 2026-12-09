@@ -74,7 +74,6 @@ def test_core_keeps_shared_models() -> None:
     expected = [
         "Models/WallpaperItem.cs",
         "Models/Playlist.cs",
-        "Models/WidgetModels.cs",
         "Services/AppSettings.cs",
         "Services/AppPaths.cs",
         "Services/IWallpaperHost.cs",
@@ -82,7 +81,6 @@ def test_core_keeps_shared_models() -> None:
         "Services/WallpaperApplyModels.cs",
         "Services/WallpaperImportService.cs",
         "Services/WallpaperLibraryStore.cs",
-        "Services/WidgetCatalogService.cs",
         "ViewModels/ObservableObject.cs",
     ]
     for relative in expected:

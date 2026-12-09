@@ -2,6 +2,13 @@
 
 A clean Windows 10/11 x64 WPF live wallpaper application with a separate Linux desktop shell built on Avalonia and the shared `m4xmudovv.Core`, built from scratch without Lively Wallpaper source code.
 
+## v3.3.3 update
+
+- **Stop / Resume wallpaper:** the details panel can stop the running wallpaper and bring the last applied one back without reopening the file.
+- **Localization:** English, Uzbek and Russian UI languages, persisted in `settings.json` and switchable from Settings.
+- **Snow effect:** an optional lightweight snow overlay that pauses when the window is inactive.
+- **Legacy features removed:** the Rainmeter widget layer and the glass effect were dropped; the app is now a wallpaper manager only.
+
 ## v3.0 update
 
 - Startup phase timing is written to the diagnostic log so Windows startup and wallpaper restore can be measured separately.
@@ -16,7 +23,6 @@ A clean Windows 10/11 x64 WPF live wallpaper application with a separate Linux d
 - **Span mode:** choose “Span across monitors” for static image wallpapers to use Windows' native virtual-desktop span position across mixed-resolution monitor arrangements. Video and HTML wallpapers retain their existing per-monitor behavior.
 - **Automatic playlist:** enable rotation, choose 5/15/30/60 minutes, shuffle, or pause it. The settings and current index are stored in the existing settings file and the first non-empty playlist is used.
 - **Gaming mode:** detects a visible foreground window covering a monitor, pauses wallpaper playback while it is active, and restores the last applied wallpaper after it closes when enabled.
-- **Glass effect:** a lightweight immediate opacity effect can be toggled from Settings without changing the app identity or requiring a restart.
 - **Installer upgrade prompt:** the existing installer detects an older m4xmudovv installation and asks permission before silently removing only that old version. User library/settings under AppData are not removed.
 
 ## Windows installer
@@ -182,7 +188,7 @@ The Avalonia UI runs on X11 and Wayland desktops, but Linux has no single wallpa
 - **Plain X11:** static images via `feh` or `nitrogen`, video via `xwinwrap` + `mpv`.
 - **HTML wallpapers:** not supported in the first Linux release.
 - **In-app preview:** not available yet; the details panel shows metadata and the Preview button is omitted.
-- **Windows-only features:** Rainmeter widgets, lock-screen integration, the Windows installer and the WPF/Win32 desktop host are not part of the Linux shell.
+- **Windows-only features:** lock-screen integration, the Windows installer and the WPF/Win32 desktop host are not part of the Linux shell. The Rainmeter widget layer was removed from both shells in v3.3.3.
 - The Linux wallpaper host reports its capabilities at runtime and names the missing helper when a type is unsupported, instead of pretending it was applied.
 
 CI (`.github/workflows/linux-build.yml`) builds and publishes the Linux shell on Ubuntu and uploads the `m4xmudovv-linux-x64` artifact.

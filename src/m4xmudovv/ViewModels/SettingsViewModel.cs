@@ -154,10 +154,20 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    public bool GlassEffectEnabled
+    public int LanguageIndex
     {
-        get => _settings.GlassEffectEnabled;
-        set => Commit(nameof(AppSettings.GlassEffectEnabled), () => _settings.GlassEffectEnabled = value, nameof(GlassEffectEnabled));
+        get => (int)_settings.Language;
+        set
+        {
+            if (!Enum.IsDefined(typeof(AppLanguage), value)) return;
+            Commit(nameof(AppSettings.Language), () => _settings.Language = (AppLanguage)value, nameof(LanguageIndex));
+        }
+    }
+
+    public bool SnowEffectEnabled
+    {
+        get => _settings.SnowEffectEnabled;
+        set => Commit(nameof(AppSettings.SnowEffectEnabled), () => _settings.SnowEffectEnabled = value, nameof(SnowEffectEnabled));
     }
 
     // ---------------- Playback ----------------

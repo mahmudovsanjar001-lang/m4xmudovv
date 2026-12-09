@@ -24,7 +24,7 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Run Widgets regression tests
+      - name: Run v3.3.3 regression tests
         shell: pwsh
         run: python tests/widgets_review_tests.py
 
@@ -73,10 +73,8 @@ jobs:
             The installer is self-contained: users do not need to install .NET separately.
             Wallpapers are imported from the user's own image/video files after installation.
 
-            What's new in v3.3.2:
-            - Refreshed m4xmudovv interface with updated typography, surfaces, cards, navigation, and responsive layout.
-            - Rainmeter-only Widgets section: import compatible .rmskin packages as desktop widgets.
-            - Removed legacy built-in, ZIP, and generic HTML widget paths.
-            - Safe RMSKIN inspection and conversion with path traversal and executable/plugin/script blocking.
-            - Clear reporting of unsupported Rainmeter features; native Rainmeter code is never executed.
-            - Persistent widget positions, sizes, lock state, always-on-top state, Gaming Mode, and multi-monitor placement.
+            What's new in v3.3.3:
+            - Replaced the Preview action with Stop/Resume for the currently applied desktop wallpaper.
+            - Added persisted English (ENG), Uzbek (UZB), and Russian (RUSS) language selection in setup and Settings.
+            - Removed the legacy Widgets system and Glass Effect setting without changing wallpaper library, playlists, favorites, or app identity.
+            - Preserved safe wallpaper restore, playlist automation, Gaming Mode, Snow Effect, HTML wallpapers, and multi-monitor support.

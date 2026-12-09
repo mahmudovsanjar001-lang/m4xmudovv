@@ -1,6 +1,6 @@
 ; Inno Setup 6 script: builds a lightweight, self-contained m4xmudovv-Setup.exe.
 #define AppName "m4xmudovv"
-#define AppVersion "3.3.2"
+#define AppVersion "3.3.3"
 #define AppExe "m4xmudovv.exe"
 
 [Setup]
@@ -36,9 +36,14 @@ WizardSmallImageFile=wizard-small.bmp
 WizardImageStretch=no
 WizardImageBackColor=clBlack
 WizardSmallImageBackColor=clBlack
-ShowLanguageDialog=no
+ShowLanguageDialog=yes
 AppMutex=Local\m4xmudovv
 CloseApplications=yes
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "uzbek"; MessagesFile: "compiler:Default.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"

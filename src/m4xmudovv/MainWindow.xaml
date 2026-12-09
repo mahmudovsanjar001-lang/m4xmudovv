@@ -202,13 +202,7 @@
                         </Button>
                         <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,14,8,12" />
                         <TextBlock Style="{StaticResource SectionCaption}" Text="DESKTOP" Margin="14,0,0,8" Visibility="{DynamicResource NavLabelVisibility}" />
-                        <Button x:Name="NavWidgetsButton" Style="{StaticResource NavButton}" Height="42" ToolTip="Widgets" Click="NavWidgets_OnClick">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
-                                <TextBlock Text="Widgets" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
+</StackPanel>
                     <StackPanel Grid.Row="2">
                         <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,0,8,12" />
                         <Button x:Name="NavSettingsButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,4" ToolTip="Settings" Click="NavSettings_OnClick">
@@ -394,10 +388,10 @@
                                     <TextBlock Text="Set as Wallpaper" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <Button Height="44" Margin="0,10,0,0" Click="Play_OnClick">
+                            <Button x:Name="StopResumeButton" Height="44" Margin="0,10,0,0" Click="StopResume_OnClick">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
-                                    <TextBlock Text="Preview" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="StopResumeLabel" Text="Stop" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -606,30 +600,6 @@
                 <TextBlock x:Name="ItemCountText" Text="0 wallpapers" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" />
             </Grid>
 
-            <Grid x:Name="WidgetsPage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="24,8,18,14" Visibility="Collapsed">
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                <Grid Grid.Row="0">
-                    <StackPanel><TextBlock Text="Rainmeter" Style="{StaticResource PageTitle}" /><TextBlock Text="Import safe .rmskin skins as desktop widgets. Visual meters are converted without running scripts, plugins, DLLs or commands." Style="{StaticResource PageSubtitle}" /></StackPanel>
-                    <Button Content="Import .RMSKIN" Height="40" Padding="18,0" HorizontalAlignment="Right" Click="ImportWidget_OnClick" />
-                </Grid>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,18,0,0">
-                    <ItemsControl x:Name="WidgetItems">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Width="304" MinHeight="196" Margin="0,0,14,14" Padding="20" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="16">
-                                    <Grid>
-                                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                        <StackPanel><TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" Margin="0,6,0,0" /></StackPanel>
-                                        <StackPanel Grid.Row="1" Margin="0,14,0,16"><TextBlock Text="{Binding Author}" Foreground="{DynamicResource Fg_C9D8FF}" FontSize="12" /><TextBlock Text="{Binding Version}" Foreground="{DynamicResource MutedBrush}" FontSize="11.5" Margin="0,4,0,0" /><TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedBrush}" FontSize="11.5" Margin="0,4,0,0" /></StackPanel>
-                                        <StackPanel Grid.Row="2" Orientation="Horizontal"><Button Content="Open" Padding="16,7" Margin="0,0,8,0" Click="OpenWidget_OnClick" /><Button Style="{StaticResource DangerButton}" Content="Remove" Padding="16,7" Click="RemoveWidget_OnClick" /></StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Grid>
 
             <Grid x:Name="SettingsPage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="24,8,18,14" Visibility="Collapsed">
                 <Grid.RowDefinitions>
@@ -717,10 +687,11 @@
                                 <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Apply wallpaper to lock screen" IsChecked="{Binding ApplyToLockScreen, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
+
                             <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Glass effect" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Use a subtle translucent glass style without restarting the app." TextWrapping="Wrap" /></StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Glass effect" IsChecked="{Binding GlassEffectEnabled, Mode=TwoWay}" />
+                                <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Snow effect" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Show a light, sparse snowfall over the app. It is disabled by default and can be turned off anytime." TextWrapping="Wrap" /></StackPanel>
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Snow effect" IsChecked="{Binding SnowEffectEnabled, Mode=TwoWay}" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -791,6 +762,12 @@
                             </Grid>
                         </StackPanel>
                     </Border>
+                    <Border Style="{StaticResource SettingsDivider}" />
+                    <Grid Margin="22,16">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Language" /><TextBlock Style="{StaticResource SettingsDesc}" Text="English, Uzbek, or Russian. Changes are saved automatically." TextWrapping="Wrap" /></StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" VerticalAlignment="Center"><ComboBoxItem Content="English (ENG)" /><ComboBoxItem Content="Uzbek (UZB)" /><ComboBoxItem Content="Russian (RUSS)" /></ComboBox>
+                    </Grid>
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Appearance" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
@@ -1086,6 +1063,8 @@
                   </StackPanel>
                 </ScrollViewer>
             </Grid>
+            <!-- Lightweight, click-through overlay. MainWindow drives a small fixed particle set at 20 FPS. -->
+            <Canvas x:Name="SnowCanvas" Grid.RowSpan="2" Grid.ColumnSpan="3" Panel.ZIndex="100" IsHitTestVisible="False" Visibility="Collapsed" />
         </Grid>
     </Border>
 </Window>
