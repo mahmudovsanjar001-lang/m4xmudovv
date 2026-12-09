@@ -3,6 +3,8 @@ name: Linux build
 on:
   push:
     # Path filters do not apply to tag pushes, so a v* tag always builds and publishes the Linux asset.
+    branches:
+      - "**"
     tags:
       - "v*"
     paths:
