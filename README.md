@@ -5,7 +5,7 @@ A clean Windows 10/11 x64 WPF live wallpaper application with a separate Linux d
 ## v3.3.4 update
 
 - **Shared core library:** settings, the wallpaper library, playlists and import logic moved into `m4xmudovv.Core`, which both the Windows WPF app and the Linux shell use.
-- **Linux desktop shell:** an Avalonia shell with image wallpapers, playlists, favorites and apply/restore. CI builds it; the release ships the Windows installer.
+- **Linux desktop shell:** an Avalonia shell with image wallpapers, playlists, favorites and apply/restore. Tagged releases attach the Windows installer and a self-contained `m4xmudovv-linux-x64.tar.gz`.
 - **Reliability:** single instance works across login sessions, a corrupt settings or library file is backed up instead of losing user data, and startup/shutdown edge cases no longer crash the app.
 - **Themes:** the missing semantic brushes were added so button hover/pressed states keep their intended colors.
 
