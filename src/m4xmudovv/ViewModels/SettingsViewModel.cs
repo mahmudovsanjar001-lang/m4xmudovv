@@ -325,7 +325,17 @@ public sealed class SettingsViewModel : ObservableObject
 
     public void RefreshCache()
     {
-        var (files, bytes) = _thumbnails.GetCacheStats();
+        // Enumerating every cached thumbnail can take a moment with a large library, so it never runs on the UI thread.
+        var version = ++_cacheRefreshVersion;
+        _ = RefreshCacheAsync(version);
+    }
+
+    private int _cacheRefreshVersion;
+
+    private async System.Threading.Tasks.Task RefreshCacheAsync(int version)
+    {
+        var (files, bytes) = await System.Threading.Tasks.Task.Run(() => _thumbnails.GetCacheStats());
+        if (version != _cacheRefreshVersion) return;   // a newer refresh (or a clear) superseded this one
         CacheInfoText = files == 0
             ? "The thumbnail cache is empty."
             : $"{FormatBytes(bytes)} in {files} file{(files == 1 ? string.Empty : "s")}. Cached thumbnails make the library open quickly.";
@@ -350,6 +360,7 @@ public sealed class SettingsViewModel : ObservableObject
     // ---------------- Commands ----------------
     private async System.Threading.Tasks.Task ClearCacheAsync()
     {
+        _cacheRefreshVersion++;   // discard any in-flight stats read
         CacheInfoText = "Clearing…";
         var (files, bytes) = await System.Threading.Tasks.Task.Run(() => _thumbnails.ClearCache());
         CacheInfoText = files == 0

@@ -12,6 +12,11 @@ public sealed class ThemeService : IDisposable
 {
     private AppTheme _theme = AppTheme.Dark;
 
+    // App.xaml already merges Themes/Dark.xaml as MergedDictionaries[0], so a first Apply(Dark) would only re-parse
+    // the same XAML. Track what is loaded to make that (and a repeat Apply of the same theme) a no-op.
+    private bool _applied = true;
+    private bool _appliedLight;
+
     public ThemeService()
     {
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
@@ -21,12 +26,15 @@ public sealed class ThemeService : IDisposable
     {
         _theme = theme;
         var useLight = theme == AppTheme.Light || (theme == AppTheme.System && SystemUsesLightTheme());
+        if (_applied && _appliedLight == useLight) return;   // this exact theme is already loaded
         var source = new Uri($"/m4xmudovv;component/Themes/{(useLight ? "Light" : "Dark")}.xaml", UriKind.Relative);
         var merged = Application.Current.Resources.MergedDictionaries;
         var dictionary = new ResourceDictionary { Source = source };
         // The theme dictionary is always the first merged dictionary (see App.xaml).
         if (merged.Count > 0) merged[0] = dictionary;
         else merged.Add(dictionary);
+        _applied = true;
+        _appliedLight = useLight;
     }
 
     private static bool SystemUsesLightTheme()

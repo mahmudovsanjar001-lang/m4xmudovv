@@ -1,0 +1,85 @@
+name: Windows performance smoke
+
+# Manual only: it launches the real WPF app and measures startup / RAM / CPU on a Windows runner.
+# Run it from the Actions tab (or `gh workflow run windows-perf.yml`) after the branch is on GitHub.
+on:
+  workflow_dispatch:
+    inputs:
+      idle_seconds:
+        description: "Seconds to sample after the app is ready"
+        required: false
+        default: "30"
+      startup_mode:
+        description: "Also test the 'Start with Windows' (tray) launch"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: "8.0.x"
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Publish self-contained app
+        shell: pwsh
+        run: >-
+          dotnet publish src/m4xmudovv/m4xmudovv.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishReadyToRun=true -p:DebugType=None -p:DebugSymbols=false
+          -o publish
+
+      - name: Normal launch (idle sample)
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File tests/windows_perf_smoke.ps1 `
+            -ExePath publish/m4xmudovv.exe `
+            -IdleSeconds ${{ github.event.inputs.idle_seconds }} `
+            -OutputDir artifacts/perf/normal `
+            -StopExisting
+        continue-on-error: true
+
+      - name: Start-with-Windows (tray) launch
+        if: ${{ github.event.inputs.startup_mode == 'true' }}
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File tests/windows_perf_smoke.ps1 `
+            -ExePath publish/m4xmudovv.exe `
+            -StartupMode `
+            -IdleSeconds ${{ github.event.inputs.idle_seconds }} `
+            -OutputDir artifacts/perf/startup `
+            -StopExisting
+        continue-on-error: true
+
+      - name: Upload performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-perf-report
+          path: |
+            artifacts/perf/**/report.json
+            artifacts/perf/**/report.md
+          if-no-files-found: warn
+
+      - name: Show reports in the log
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse artifacts/perf -Filter report.md -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              Write-Host "=== $($_.FullName) ==="
+              Get-Content $_.FullName
+            }

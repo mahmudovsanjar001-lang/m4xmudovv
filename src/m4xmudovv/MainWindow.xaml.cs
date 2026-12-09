@@ -31,7 +31,9 @@ public partial class MainWindow : Window
     private readonly List<Snowflake> _snowflakes = new();
     private readonly Random _snowRandom = new(0x4D584D);
     private WallpaperItem? _selectedWallpaper;
+    private WallpaperItem? _activeItem;       // the only card whose IsActive flag is set (O(1) selection updates)
     private readonly DispatcherTimer _hoverDelayTimer;
+    private readonly DispatcherTimer _searchDebounceTimer;
     private readonly CancellationTokenSource _lifetime = new();
     private FrameworkElement? _hoverCandidate;   // card the pointer just entered (waiting for the hover delay)
     private FrameworkElement? _hoverCard;        // card that currently hosts the one active hover preview
@@ -65,6 +67,8 @@ public partial class MainWindow : Window
     private bool _restoredAppliedWallpaper;
     private bool _gamingWasActive;
     private bool _desktopWallpaperPaused;
+    // The details preview is 200 DIP tall; decoding the full 4K/8K source there wasted tens of MB of RAM.
+    private const int PreviewDecodeSize = 1280;
 
     private sealed class Snowflake
     {
@@ -78,6 +82,7 @@ public partial class MainWindow : Window
 
     public MainWindow(SettingsService settingsService, ThemeService themeService, bool startedFromWindows = false)
     {
+        var startupWatch = System.Diagnostics.Stopwatch.StartNew();
         // Settings must exist before InitializeComponent: controls raise events while the XAML loads.
         _settingsService = settingsService;
         _settings = settingsService.Settings;
@@ -87,6 +92,7 @@ public partial class MainWindow : Window
         _settingsVm = new SettingsViewModel(_settings, _settingsService, _thumbnailService, GetLibraryStats);
 
         InitializeComponent();
+        AppLog.Info($"Startup phase: window XAML loaded in {startupWatch.ElapsedMilliseconds} ms.");
         LocalizationService.Apply(this, _settings.Language);
         SettingsPage.DataContext = _settingsVm;
         AboutPage.DataContext = _settingsVm;
@@ -101,6 +107,9 @@ public partial class MainWindow : Window
             PreviewFrame.Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height), 10, 10);
         _hoverDelayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Max(1, _settings.HoverPreviewDelayMs)) };
         _hoverDelayTimer.Tick += HoverDelayTimer_OnTick;
+        // Typing in the search box must not rebuild (and re-realize every card in) the grid on each keystroke.
+        _searchDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        _searchDebounceTimer.Tick += (_, _) => { _searchDebounceTimer.Stop(); RefreshLibraryView(); };
         _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
         _idleTimer.Tick += (_, _) => EnterIdleMode();
         _playlistTimer = new DispatcherTimer();
@@ -132,6 +141,7 @@ public partial class MainWindow : Window
 
         ApplyPlaybackDefaults();
         LoadLibrary();
+        AppLog.Info($"Startup phase: library ({_wallpapers.Count} items) loaded in {startupWatch.ElapsedMilliseconds} ms.");
         _category = _settings.RememberLastCategory ? _settings.LastCategory : LibraryCategory.All;
         UpdateCategoryChips();
         RefreshLibraryView();
@@ -428,6 +438,18 @@ public partial class MainWindow : Window
         if (e.VerticalChange != 0) StopHoverPreview();
     }
 
+    /// <summary>Reads the real pixel size from the image header without decoding its pixels (keeps the info text exact).</summary>
+    private static (int Width, int Height) ReadImagePixelSize(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var frame = BitmapFrame.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+            return (frame.PixelWidth, frame.PixelHeight);
+        }
+        catch (Exception) { return (0, 0); }
+    }
+
     private static T? FindNamedChild<T>(DependencyObject parent, string name) where T : FrameworkElement
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
@@ -440,6 +462,18 @@ public partial class MainWindow : Window
         return null;
     }
 
+    /// <summary>
+    /// Marks exactly one card as active. Only the previously active card and the new one are touched, so selecting a
+    /// wallpaper stays O(1) even in a library with thousands of items (the old code walked every item).
+    /// </summary>
+    private void SetActiveWallpaper(WallpaperItem? item)
+    {
+        if (ReferenceEquals(_activeItem, item)) return;
+        if (_activeItem is not null) _activeItem.IsActive = false;
+        _activeItem = item;
+        if (item is not null) item.IsActive = true;
+    }
+
     private void SelectWallpaper(WallpaperItem item, bool autoPlay = true)
     {
         _selectedWallpaper = item;
@@ -449,7 +483,7 @@ public partial class MainWindow : Window
         _resumeWhenUnsuspended = false;
         _settings.LastSelectedPath = item.FilePath;
         _settingsService.ScheduleSave();
-        foreach (var wallpaper in _wallpapers) wallpaper.IsActive = ReferenceEquals(wallpaper, item);
+        SetActiveWallpaper(item);
         StopPreview(false);
         PreviewControls.Visibility = item.Type == WallpaperType.Video ? Visibility.Visible : Visibility.Collapsed;
         DurationText.Text = "—";
@@ -472,10 +506,23 @@ public partial class MainWindow : Window
             try
             {
                 if (!File.Exists(item.FilePath)) throw new FileNotFoundException("The image file no longer exists.");
+                var (pixelWidth, pixelHeight) = ReadImagePixelSize(item.FilePath);
                 var image = new BitmapImage();
-                image.BeginInit(); image.CacheOption = BitmapCacheOption.OnLoad; image.UriSource = new Uri(item.FilePath, UriKind.Absolute); image.EndInit();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                // Only decode enough pixels for the 200-DIP preview box; the applied wallpaper still uses the file itself.
+                if (Math.Max(pixelWidth, pixelHeight) > PreviewDecodeSize)
+                {
+                    if (pixelWidth >= pixelHeight) image.DecodePixelWidth = PreviewDecodeSize;
+                    else image.DecodePixelHeight = PreviewDecodeSize;
+                }
+                image.UriSource = new Uri(item.FilePath, UriKind.Absolute);
+                image.EndInit();
+                image.Freeze();
                 PreviewImage.Source = image;
-                ResolutionText.Text = $"{image.PixelWidth} × {image.PixelHeight}";
+                ResolutionText.Text = pixelWidth > 0
+                    ? $"{pixelWidth} × {pixelHeight}"
+                    : $"{image.PixelWidth} × {image.PixelHeight}";
                 FileSizeText.Text = FormatFileSize(item.FilePath);
                 StatusText.Text = $"Previewing {item.Title}";
             }
@@ -704,7 +751,13 @@ public partial class MainWindow : Window
         return bytes >= 1024 * 1024 ? $"{bytes / 1024d / 1024d:0.0} MB" : $"{Math.Max(1, bytes / 1024d):0} KB";
     }
 
-    private void SearchBox_OnTextChanged(object sender, TextChangedEventArgs e) => RefreshLibraryView();
+    private void SearchBox_OnTextChanged(object sender, TextChangedEventArgs e)
+    {
+        // Debounced: the click/keypress stays responsive while typing in a large library.
+        if (_searchDebounceTimer is null) return;
+        _searchDebounceTimer.Stop();
+        _searchDebounceTimer.Start();
+    }
     private WallpaperApplyOptions GetApplyOptions()
     {
         var fit = WallpaperFitMode.Fill;
@@ -855,6 +908,7 @@ public partial class MainWindow : Window
     private void RefreshLibraryView()
     {
         if (WallpaperItems is null || SearchBox is null) return;
+        _searchDebounceTimer?.Stop();   // an explicit refresh supersedes a pending debounced search
         StopHoverPreview();
         var query = SearchBox.Text.Trim();
         if (_category == LibraryCategory.All && query.Length == 0)
@@ -1235,7 +1289,7 @@ public partial class MainWindow : Window
         StatusText.Text = "Rebuilding thumbnails…";
         await PrepareThumbnailsAsync(_wallpapers.ToList());
         if (_lifetime.IsCancellationRequested) return;
-        _thumbnailService.PurgeOtherQualities();   // drop the previous quality's files
+        await Task.Run(_thumbnailService.PurgeOtherQualities);   // drop the previous quality's files off the UI thread
         SaveLibrary();
         _settingsVm.RefreshCache();
         StatusText.Text = "Thumbnails updated";

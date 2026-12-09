@@ -346,6 +346,7 @@ public partial class MainWindow
         _wallpapers.Remove(item);
         _favorites.Remove(item);
         _playlistWallpapers.Remove(item);
+        if (ReferenceEquals(_activeItem, item)) _activeItem = null;
         foreach (var playlist in _playlists)
         {
             if (playlist.Items.RemoveAll(path => SamePath(path, item.FilePath)) > 0) playlist.RaiseContentChanged();
@@ -370,7 +371,7 @@ public partial class MainWindow
     {
         _selectedWallpaper = null;
         _resumeWhenUnsuspended = false;
-        foreach (var wallpaper in _wallpapers) wallpaper.IsActive = false;
+        SetActiveWallpaper(null);
         StopPreview(true);
         try { PreviewMedia.Close(); } catch (InvalidOperationException) { }
         PreviewMedia.Source = null;

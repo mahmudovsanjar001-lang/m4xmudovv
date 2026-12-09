@@ -53,6 +53,9 @@ jobs:
       - name: Run Linux shell structure tests
         run: python3 tests/linux_shell_tests.py
 
+      - name: Run performance contract tests
+        run: python3 tests/performance_tests.py
+
       - name: Build shared core
         run: dotnet build src/m4xmudovv.Core/m4xmudovv.Core.csproj -c Release
 

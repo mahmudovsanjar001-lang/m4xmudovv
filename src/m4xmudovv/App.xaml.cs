@@ -79,6 +79,15 @@ public partial class App : Application
         if (settings.StartMinimizedToTray || startedFromWindows) _mainWindow.StartInTray();
         else _mainWindow.Show();
         AppLog.Info($"Startup phase: tray/window requested at {startupTimer.ElapsedMilliseconds} ms.");
+        try
+        {
+            var sinceProcessStart = (DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds;
+            AppLog.Info($"Startup phase: main window ready {sinceProcessStart:F0} ms after process start.");
+        }
+        catch (Exception)
+        {
+            // StartTime can be unavailable in restricted environments; the per-phase timings above are enough.
+        }
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
