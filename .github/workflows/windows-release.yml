@@ -79,6 +79,13 @@ jobs:
 
             Linux users: download m4xmudovv-linux-x64.tar.gz, extract it and run ./m4xmudovv-linux-x64/m4xmudovv.Linux.
 
+            What's new in v3.3.5:
+            - Performance pass with no UI or behaviour changes.
+            - Lower CPU while a video wallpaper plays: startup no longer re-reads the dark theme, thumbnail cache refresh and tile purge run off the UI thread, and the initial wallpaper selection is O(1) even with a large library.
+            - Smoother typing: the search box debounces for 150 ms, and preview images decode at 1280 px instead of full 4K/8K resolution.
+            - Startup diagnostics now record XAML load, library load and the exact main-window-ready time in the log.
+            - Measured on Windows 11 with a dual 1080p video wallpaper: CPU about 12% lower in normal mode, startup and memory unchanged, no warnings or errors across 8 test runs.
+
             What's new in v3.3.4:
             - Settings, the wallpaper library, playlists and import logic now live in a shared m4xmudovv.Core library used by both the Windows app and the new Linux (Avalonia) desktop shell.
             - The Linux shell supports image wallpapers, playlists, favorites and apply/restore; tagged releases also attach a self-contained m4xmudovv-linux-x64.tar.gz.

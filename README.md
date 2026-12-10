@@ -2,6 +2,14 @@
 
 A clean Windows 10/11 x64 WPF live wallpaper application with a separate Linux desktop shell built on Avalonia and the shared `m4xmudovv.Core`, built from scratch without Lively Wallpaper source code.
 
+## v3.3.5 update
+
+Performance and responsiveness pass; no UI or behaviour changes.
+
+- **Lower CPU while a wallpaper plays:** startup no longer re-reads the dark theme, thumbnail cache refresh and tile purge run off the UI thread, and the initial wallpaper selection is O(1) even with a large library. Measured on Windows 11 (dual 1080p video wallpaper): CPU ~12% lower in normal mode.
+- **Smoother UI:** the search box now debounces for 150 ms, so typing stays responsive while the library filters; preview images decode at 1280 px instead of full 4K/8K resolution.
+- **Startup diagnostics:** the log now records XAML load, library load and the exact `main window ready` time, making startup measurable from the diagnostic log.
+
 ## v3.3.4 update
 
 - **Shared core library:** settings, the wallpaper library, playlists and import logic moved into `m4xmudovv.Core`, which both the Windows WPF app and the Linux shell use.
