@@ -224,7 +224,7 @@ internal static class NativeMethods
     {
         var progman = FindWindow("Progman", null);
         if (progman == IntPtr.Zero)
-            return new ShellLayout(IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, false, "none", "The Windows desktop shell window (Progman) was not found. Is explorer.exe running?");
+            return new ShellLayout(IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, false, "none", LocalizationService.T("shell.progmanMissing"));
 
         var sendResult = SendMessageTimeout(progman, ProgmanSpawnWorkerW, new UIntPtr(0xD), new IntPtr(1), 0, 1000, out _);
         var sendError = Marshal.GetLastWin32Error();
@@ -258,7 +258,7 @@ internal static class NativeMethods
         }
 
         return new ShellLayout(progman, IntPtr.Zero, shellDefView, isRaisedDesktop, "none",
-            "Windows did not create the desktop wallpaper layer (WorkerW) after the 0x052C request, so a video wallpaper cannot be attached on this system.");
+            LocalizationService.T("shell.workerwMissing"));
     }
 
     [DllImport("kernel32.dll")]

@@ -17,7 +17,12 @@ public readonly record struct StartupState(bool Registered, bool PathMatches, bo
     public bool IsEnabled => Registered && Approved && !BlockedByPolicy;
 }
 
-public sealed record StartupResult(bool Success, string Message, StartupState State);
+/// <summary>
+/// Result of turning "Start with Windows" on or off. <see cref="MessageKey"/> and <see cref="MessageArgs"/> let the
+/// desktop shell render the reason in the user's language; <see cref="Message"/> is the English fallback.
+/// </summary>
+public sealed record StartupResult(bool Success, string Message, StartupState State,
+                                   string MessageKey = "", object?[]? MessageArgs = null);
 
 /// <summary>
 /// "Start with Windows" for the current user, without administrator rights.
@@ -90,14 +95,14 @@ public static class StartupRegistration
             if (enabled)
             {
                 if (IsBlockedByPolicy())
-                    return Fail("Windows startup programs are turned off by a policy on this PC.");
+                    return Fail("Windows startup programs are turned off by a policy on this PC.", "startup.policyDisabled");
                 var command = GetLaunchCommand();
                 if (command is null)
-                    return Fail("The location of m4xmudovv.exe could not be determined.");
+                    return Fail("The location of m4xmudovv.exe could not be determined.", "startup.exeUnknown");
 
                 using (var run = Registry.CurrentUser.CreateSubKey(RunKeyPath, writable: true))
                 {
-                    if (run is null) return Fail("Windows did not allow access to your startup list.");
+                    if (run is null) return Fail("Windows did not allow access to your startup list.", "startup.accessDenied");
                     run.SetValue(ValueName, command, RegistryValueKind.String);
                 }
                 EnableInWindowsStartupList();
@@ -110,10 +115,10 @@ public static class StartupRegistration
                     flags?.DeleteValue(ValueName, throwOnMissingValue: false);
             }
         }
-        catch (UnauthorizedAccessException) { return Fail("Windows denied access to the current user's startup list."); }
-        catch (SecurityException) { return Fail("Windows denied access to the current user's startup list."); }
-        catch (IOException ex) { return Fail(ex.Message); }
-        catch (Exception ex) { return Fail(ex.Message); }
+        catch (UnauthorizedAccessException) { return Fail("Windows denied access to the current user's startup list.", "startup.accessDenied"); }
+        catch (SecurityException) { return Fail("Windows denied access to the current user's startup list.", "startup.accessDenied"); }
+        catch (IOException ex) { return Fail(ex.Message, "startup.errorDetail", ex.Message); }
+        catch (Exception ex) { return Fail(ex.Message, "startup.errorDetail", ex.Message); }
 
         // Read back what Windows now says.
         var state = GetState();
@@ -121,14 +126,17 @@ public static class StartupRegistration
         if (!confirmed)
         {
             return Fail(enabled
-                ? "Windows did not keep the startup entry (it may be blocked by security software or policy)."
-                : "The startup entry could not be removed.");
+                    ? "Windows did not keep the startup entry (it may be blocked by security software or policy)."
+                    : "The startup entry could not be removed.",
+                enabled ? "startup.entryNotKept" : "startup.removeFailed");
         }
 
         AppLog.Info(enabled
             ? $"Start with Windows enabled: {GetLaunchCommand()}"
             : "Start with Windows disabled.");
-        return new StartupResult(true, enabled ? "m4xmudovv will start when you sign in." : "m4xmudovv will no longer start automatically.", state);
+        return new StartupResult(true,
+            enabled ? "m4xmudovv will start when you sign in." : "m4xmudovv will no longer start automatically.",
+            state, enabled ? "startup.enabledSuccess" : "startup.disabledSuccess");
     }
 
     /// <summary>
@@ -181,9 +189,9 @@ public static class StartupRegistration
         return false;
     }
 
-    private static StartupResult Fail(string message)
+    private static StartupResult Fail(string message, string key, params object?[] args)
     {
         AppLog.Warn("Start with Windows failed: " + message);
-        return new StartupResult(false, message, GetState());
+        return new StartupResult(false, message, GetState(), key, args);
     }
 }

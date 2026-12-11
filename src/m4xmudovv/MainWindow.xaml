@@ -78,7 +78,7 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <TextBlock Text="Active" FontSize="10.5" FontWeight="SemiBold" Foreground="#0B0C0F" />
+                            <TextBlock Text="{DynamicResource L.library.card.active}" FontSize="10.5" FontWeight="SemiBold" Foreground="#0B0C0F" />
                         </Border>
                     </Grid>
                     <Grid Grid.Row="1" Margin="14,0,8,0">
@@ -87,7 +87,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{Binding Title}" ToolTip="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Style="{StaticResource CardMenuButton}" Content="&#x22EE;" AutomationProperties.Name="More actions" Click="CardMenu_OnClick" />
+                        <Button Grid.Column="1" Style="{StaticResource CardMenuButton}" Content="&#x22EE;" AutomationProperties.Name="{DynamicResource L.menu.moreActions}" Click="CardMenu_OnClick" />
                     </Grid>
                 </Grid>
             </Border>
@@ -141,7 +141,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Style="{StaticResource CardMenuButton}" Content="&#x22EE;" AutomationProperties.Name="Playlist actions" Click="PlaylistMenu_OnClick" />
+                        <Button Grid.Column="1" Style="{StaticResource CardMenuButton}" Content="&#x22EE;" AutomationProperties.Name="{DynamicResource L.menu.playlistActions}" Click="PlaylistMenu_OnClick" />
                     </Grid>
                 </Grid>
             </Border>
@@ -181,40 +181,40 @@
                         </StackPanel>
                     </Border>
                     <StackPanel Grid.Row="1">
-                        <TextBlock Style="{StaticResource SectionCaption}" Text="LIBRARY" Margin="14,0,0,8" Visibility="{DynamicResource NavLabelVisibility}" />
-                        <Button x:Name="NavWallpapersButton" Style="{StaticResource NavButton}" Tag="Active" Height="42" Margin="0,0,0,4" ToolTip="Wallpapers" Click="NavWallpapers_OnClick">
+                        <TextBlock Style="{StaticResource SectionCaption}" Text="{DynamicResource L.nav.library}" Margin="14,0,0,8" Visibility="{DynamicResource NavLabelVisibility}" />
+                        <Button x:Name="NavWallpapersButton" Style="{StaticResource NavButton}" Tag="Active" Height="42" Margin="0,0,0,4" ToolTip="{DynamicResource L.nav.wallpapers}" Click="NavWallpapers_OnClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
-                                <TextBlock Text="Wallpapers" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
+                                <TextBlock Text="{DynamicResource L.nav.wallpapers}" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="NavFavoritesButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,4" ToolTip="Favorites" Click="NavFavorites_OnClick">
+                        <Button x:Name="NavFavoritesButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,4" ToolTip="{DynamicResource L.nav.favorites}" Click="NavFavorites_OnClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xEB51;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
-                                <TextBlock Text="Favorites" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
+                                <TextBlock Text="{DynamicResource L.nav.favorites}" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="NavPlaylistsButton" Style="{StaticResource NavButton}" Height="42" ToolTip="Playlists" Click="NavPlaylists_OnClick">
+                        <Button x:Name="NavPlaylistsButton" Style="{StaticResource NavButton}" Height="42" ToolTip="{DynamicResource L.nav.playlists}" Click="NavPlaylists_OnClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
-                                <TextBlock Text="Playlists" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
+                                <TextBlock Text="{DynamicResource L.nav.playlists}" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
                         <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,14,8,12" />
-                        <TextBlock Style="{StaticResource SectionCaption}" Text="DESKTOP" Margin="14,0,0,8" Visibility="{DynamicResource NavLabelVisibility}" />
+                        <TextBlock Style="{StaticResource SectionCaption}" Text="{DynamicResource L.nav.desktop}" Margin="14,0,0,8" Visibility="{DynamicResource NavLabelVisibility}" />
 </StackPanel>
                     <StackPanel Grid.Row="2">
                         <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,0,8,12" />
-                        <Button x:Name="NavSettingsButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,4" ToolTip="Settings" Click="NavSettings_OnClick">
+                        <Button x:Name="NavSettingsButton" Style="{StaticResource NavButton}" Height="42" Margin="0,0,0,4" ToolTip="{DynamicResource L.nav.settings}" Click="NavSettings_OnClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
-                                <TextBlock Text="Settings" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
+                                <TextBlock Text="{DynamicResource L.nav.settings}" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="NavAboutButton" Style="{StaticResource NavButton}" Height="42" ToolTip="About" Click="NavAbout_OnClick">
+                        <Button x:Name="NavAboutButton" Style="{StaticResource NavButton}" Height="42" ToolTip="{DynamicResource L.nav.about}" Click="NavAbout_OnClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="17" Width="22" TextAlignment="Center" VerticalAlignment="Center" />
-                                <TextBlock Text="About" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
+                                <TextBlock Text="{DynamicResource L.nav.about}" FontSize="13.5" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{DynamicResource NavLabelVisibility}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -225,9 +225,9 @@
             <Grid Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2">
                 <Border Background="Transparent" MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,10,0">
-                    <Button Style="{StaticResource ChromeButton}" Content="&#xE921;" Click="Minimize_OnClick" />
-                    <Button Style="{StaticResource ChromeButton}" Content="&#xE922;" Click="Maximize_OnClick" />
-                    <Button Style="{StaticResource ChromeCloseButton}" Content="&#xE8BB;" Click="Close_OnClick" />
+                    <Button x:Name="MinimizeButton" Style="{StaticResource ChromeButton}" Content="&#xE921;" ToolTip="{DynamicResource L.window.minimize}" AutomationProperties.Name="{DynamicResource L.window.minimize}" Click="Minimize_OnClick" />
+                    <Button x:Name="MaximizeButton" Style="{StaticResource ChromeButton}" Content="&#xE922;" ToolTip="{DynamicResource L.window.maximize}" AutomationProperties.Name="{DynamicResource L.window.maximize}" Click="Maximize_OnClick" />
+                    <Button x:Name="CloseButton" Style="{StaticResource ChromeCloseButton}" Content="&#xE8BB;" ToolTip="{DynamicResource L.window.close}" AutomationProperties.Name="{DynamicResource L.window.close}" Click="Close_OnClick" />
                 </StackPanel>
             </Grid>
 
@@ -249,7 +249,7 @@
                         <Grid>
                             <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" Margin="16,0,0,0" />
                             <TextBox x:Name="SearchBox" Background="Transparent" BorderThickness="0" FontSize="14" VerticalContentAlignment="Center" Margin="46,0,12,0" TextChanged="SearchBox_OnTextChanged" />
-                            <TextBlock Text="Search wallpapers…" FontSize="14" Foreground="{DynamicResource Fg_7D8796}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="50,0,12,0">
+                            <TextBlock Text="{DynamicResource L.library.search}" FontSize="14" Foreground="{DynamicResource Fg_7D8796}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="50,0,12,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -265,9 +265,9 @@
                     </Border>
                     <Border Grid.Column="1" Margin="12,0,0,0" Padding="3" Style="{StaticResource InsetGroup}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="CategoryAllButton" Style="{StaticResource ChipButton}" Tag="Active" Content="All" Click="Category_OnClick" />
-                            <Button x:Name="CategoryImagesButton" Style="{StaticResource ChipButton}" Content="Images" Click="Category_OnClick" />
-                            <Button x:Name="CategoryVideosButton" Style="{StaticResource ChipButton}" Content="Videos" Click="Category_OnClick" />
+                            <Button x:Name="CategoryAllButton" Style="{StaticResource ChipButton}" Tag="Active" Content="{DynamicResource L.library.all}" Click="Category_OnClick" />
+                            <Button x:Name="CategoryImagesButton" Style="{StaticResource ChipButton}" Content="{DynamicResource L.library.images}" Click="Category_OnClick" />
+                            <Button x:Name="CategoryVideosButton" Style="{StaticResource ChipButton}" Content="{DynamicResource L.library.videos}" Click="Category_OnClick" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -285,12 +285,12 @@
                     <Border x:Name="EmptyStatePanel" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
                         <StackPanel>
                             <Border Style="{StaticResource EmptyIconBadge}"><TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                            <TextBlock x:Name="EmptyStateTitleText" Text="Your library is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
-                            <TextBlock x:Name="EmptyStateMessageText" Text="Import an image or video to start building your wallpaper library." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
+                            <TextBlock x:Name="EmptyStateTitleText" Text="{DynamicResource L.library.empty.title}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                            <TextBlock x:Name="EmptyStateMessageText" Text="{DynamicResource L.library.empty.body}" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
                             <Button Style="{StaticResource PrimaryButton}" Padding="18,10" HorizontalAlignment="Center" Click="ImportMedia_OnClick">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
-                                    <TextBlock Text="Import wallpaper" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource L.library.empty.import}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -308,7 +308,7 @@
                 <Button Grid.Row="0" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Height="44" Click="ImportMedia_OnClick">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
-                        <TextBlock Text="Import" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource L.details.import}" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
@@ -320,7 +320,7 @@
                                 <Grid x:Name="PreviewFrame">
                                     <Image x:Name="PreviewImage" Stretch="UniformToFill" Visibility="Collapsed" />
                                     <MediaElement x:Name="PreviewMedia" LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="UniformToFill" Volume="0.3" Visibility="Collapsed" MediaOpened="PreviewMedia_OnMediaOpened" MediaFailed="PreviewMedia_OnMediaFailed" MediaEnded="PreviewMedia_OnMediaEnded" />
-                                    <TextBlock x:Name="PreviewEmptyText" Text="Select a wallpaper to preview" Foreground="#727B8A" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="16" />
+                                    <TextBlock x:Name="PreviewEmptyText" Text="{DynamicResource L.details.previewEmpty}" Foreground="#727B8A" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="16" />
                                     <Border x:Name="PreviewControls" VerticalAlignment="Bottom" Padding="8,22,12,8" Visibility="Collapsed">
                                         <!-- The video overlay always sits on a dark gradient, so its controls keep the dark palette in both themes. -->
                                         <Border.Resources>
@@ -375,28 +375,28 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="SelectedTitleText" Grid.Column="0" Text="No wallpaper selected" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                <Button x:Name="DetailsFavoriteButton" Grid.Column="1" Style="{StaticResource ChromeButton}" Content="&#xEB51;" FontSize="17" Width="36" Height="36" AutomationProperties.Name="Favorite" Click="DetailsFavorite_OnClick" />
-                                <Button x:Name="DetailsMoreButton" Grid.Column="2" Style="{StaticResource ChromeButton}" Content="&#xE712;" FontSize="17" Width="36" Height="36" AutomationProperties.Name="More actions" Click="DetailsMore_OnClick" />
+                                <TextBlock x:Name="SelectedTitleText" Grid.Column="0" Text="{DynamicResource L.details.noSelection}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Button x:Name="DetailsFavoriteButton" Grid.Column="1" Style="{StaticResource ChromeButton}" Content="&#xEB51;" FontSize="17" Width="36" Height="36" AutomationProperties.Name="{DynamicResource L.menu.favorite}" Click="DetailsFavorite_OnClick" />
+                                <Button x:Name="DetailsMoreButton" Grid.Column="2" Style="{StaticResource ChromeButton}" Content="&#xE712;" FontSize="17" Width="36" Height="36" AutomationProperties.Name="{DynamicResource L.menu.moreActions}" Click="DetailsMore_OnClick" />
                             </Grid>
-                            <TextBlock x:Name="SelectedTypeText" Text="Import a wallpaper to begin" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="SelectedTypeText" Text="{DynamicResource L.details.importToBegin}" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
 
                             <!-- Actions -->
                             <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,20,0,0" Click="Apply_OnClick">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" />
-                                    <TextBlock Text="Set as Wallpaper" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource L.details.apply}" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <Button x:Name="StopResumeButton" Height="44" Margin="0,10,0,0" Click="StopResume_OnClick">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="StopResumeLabel" Text="Stop" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="StopResumeLabel" Text="{DynamicResource L.details.stop}" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
                             <!-- Playback controls -->
-                            <TextBlock Style="{StaticResource SectionCaption}" Text="PLAYBACK" Margin="2,26,0,10" />
+                            <TextBlock Style="{StaticResource SectionCaption}" Text="{DynamicResource L.details.playback}" Margin="2,26,0,10" />
                             <Border Style="{StaticResource InsetGroup}">
                                 <StackPanel>
                                     <Grid>
@@ -407,7 +407,7 @@
                                             <ColumnDefinition Width="44" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="Volume" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{DynamicResource L.details.volume}" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
                                         <Slider x:Name="VolumeSlider" Grid.Column="2" Minimum="0" Maximum="1" Value="0.3" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="Volume_OnValueChanged" />
                                         <TextBlock x:Name="VolumeText" Grid.Column="3" Text="30%" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                     </Grid>
@@ -418,7 +418,7 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="Playback speed" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="1" Text="{DynamicResource L.details.speed}" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                         <ComboBox x:Name="SpeedCombo" Grid.Column="2" Height="36" SelectionChanged="Speed_OnSelectionChanged">
                                             <ComboBoxItem Content="0.5x" Tag="0.5" />
                                             <ComboBoxItem Content="0.75x" Tag="0.75" />
@@ -435,20 +435,20 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource Fg_C9CED8}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="Fit mode" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{DynamicResource L.details.fit}" FontSize="13" Foreground="{DynamicResource Fg_E6E9EF}" VerticalAlignment="Center" />
                                         <ComboBox x:Name="FitCombo" Grid.Column="2" Height="36" SelectionChanged="Fit_OnSelectionChanged">
-                                            <ComboBoxItem Content="Fill" Tag="Fill" IsSelected="True" />
-                                            <ComboBoxItem Content="Fit" Tag="Fit" />
-                                            <ComboBoxItem Content="Stretch" Tag="Stretch" />
-                                            <ComboBoxItem Content="Center" Tag="Center" />
-                                            <ComboBoxItem Content="Span across monitors" Tag="Span" />
+                                            <ComboBoxItem Content="{DynamicResource L.fit.fill}" Tag="Fill" IsSelected="True" />
+                                            <ComboBoxItem Content="{DynamicResource L.fit.fit}" Tag="Fit" />
+                                            <ComboBoxItem Content="{DynamicResource L.fit.stretch}" Tag="Stretch" />
+                                            <ComboBoxItem Content="{DynamicResource L.fit.center}" Tag="Center" />
+                                            <ComboBoxItem Content="{DynamicResource L.fit.span}" Tag="Span" />
                                         </ComboBox>
                                     </Grid>
                                 </StackPanel>
                             </Border>
 
                             <!-- Details -->
-                            <TextBlock Style="{StaticResource SectionCaption}" Text="DETAILS" Margin="2,26,0,10" />
+                            <TextBlock Style="{StaticResource SectionCaption}" Text="{DynamicResource L.details.details}" Margin="2,26,0,10" />
                             <Border Style="{StaticResource InsetGroup}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -461,13 +461,13 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="Resolution" Margin="0,0,0,12" />
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="{DynamicResource L.details.resolution}" Margin="0,0,0,12" />
                                     <TextBlock x:Name="ResolutionText" Grid.Row="0" Grid.Column="1" Style="{StaticResource MetaValue}" Text="—" Margin="0,0,0,12" />
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="Duration" Margin="0,0,0,12" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="{DynamicResource L.details.duration}" Margin="0,0,0,12" />
                                     <TextBlock x:Name="DurationText" Grid.Row="1" Grid.Column="1" Style="{StaticResource MetaValue}" Text="—" Margin="0,0,0,12" />
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="File size" Margin="0,0,0,12" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="{DynamicResource L.details.fileSize}" Margin="0,0,0,12" />
                                     <TextBlock x:Name="FileSizeText" Grid.Row="2" Grid.Column="1" Style="{StaticResource MetaValue}" Text="—" Margin="0,0,0,12" />
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="Path" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource MetaLabel}" Text="{DynamicResource L.details.path}" />
                                     <TextBlock x:Name="SelectedPathText" Grid.Row="3" Grid.Column="1" Style="{StaticResource MetaValue}" Text="—" TextWrapping="Wrap" />
                                 </Grid>
                             </Border>
@@ -485,8 +485,8 @@
                     <RowDefinition Height="20" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Margin="0,2,0,0">
-                    <TextBlock Text="Favorites" Style="{StaticResource PageTitle}" />
-                    <TextBlock x:Name="FavoritesSubtitleText" Text="Wallpapers you marked as favorites." Style="{StaticResource PageSubtitle}" />
+                    <TextBlock Text="{DynamicResource L.nav.favorites}" Style="{StaticResource PageTitle}" />
+                    <TextBlock x:Name="FavoritesSubtitleText" Text="{DynamicResource L.favorites.subtitle}" Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
                 <Grid Grid.Row="1" Margin="0,18,0,10">
                     <ScrollViewer x:Name="FavoritesScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Library_OnScrollChanged">
@@ -501,12 +501,12 @@
                     <Border x:Name="FavoritesEmptyPanel" Visibility="Collapsed" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
                         <StackPanel>
                             <Border Style="{StaticResource EmptyIconBadge}"><TextBlock Text="&#xEB51;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                            <TextBlock Text="No favorites yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
-                            <TextBlock Text="Open the ⋮ menu on any wallpaper and choose Add to Favorites. It will show up here." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
+                            <TextBlock Text="{DynamicResource L.favorites.empty.title}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                            <TextBlock Text="{DynamicResource L.favorites.empty.body}" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
                             <Button Style="{StaticResource PrimaryButton}" Padding="18,10" HorizontalAlignment="Center" Click="BrowseWallpapers_OnClick">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
-                                    <TextBlock Text="Browse wallpapers" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource L.favorites.browse}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -527,11 +527,11 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="PlaylistListHeader" Grid.Column="0">
-                        <TextBlock Text="Playlists" Style="{StaticResource PageTitle}" />
-                        <TextBlock x:Name="PlaylistsSubtitleText" Text="Collections of your wallpapers." Style="{StaticResource PageSubtitle}" />
+                        <TextBlock Text="{DynamicResource L.nav.playlists}" Style="{StaticResource PageTitle}" />
+                        <TextBlock x:Name="PlaylistsSubtitleText" Text="{DynamicResource L.playlists.subtitle}" Style="{StaticResource PageSubtitle}" />
                     </StackPanel>
                     <StackPanel x:Name="PlaylistDetailHeader" Grid.Column="0" Visibility="Collapsed">
-                        <Button Content="&#x2039;  Playlists" HorizontalAlignment="Left" Height="30" Padding="14,0" FontSize="12" Margin="0,0,0,8" Click="PlaylistBack_OnClick" />
+                        <Button Content="{DynamicResource L.playlists.back}" HorizontalAlignment="Left" Height="30" Padding="14,0" FontSize="12" Margin="0,0,0,8" Click="PlaylistBack_OnClick" />
                         <TextBlock x:Name="PlaylistTitleText" Style="{StaticResource PageTitle}" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="PlaylistDetailSubtitleText" Style="{StaticResource PageSubtitle}" />
                     </StackPanel>
@@ -539,12 +539,12 @@
                         <Button x:Name="NewPlaylistButton" Style="{StaticResource PrimaryButton}" Height="40" Padding="18,0" Click="NewPlaylist_OnClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
-                                <TextBlock Text="New playlist" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource L.playlists.new}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <StackPanel x:Name="PlaylistDetailActions" Orientation="Horizontal" Visibility="Collapsed">
-                            <Button Content="Rename" Height="40" Padding="18,0" Margin="0,0,8,0" Click="PlaylistRename_OnClick" />
-                            <Button Style="{StaticResource DangerButton}" Content="Delete" Height="40" Padding="18,0" Click="PlaylistDelete_OnClick" />
+                            <Button Content="{DynamicResource L.playlists.rename}" Height="40" Padding="18,0" Margin="0,0,8,0" Click="PlaylistRename_OnClick" />
+                            <Button Style="{StaticResource DangerButton}" Content="{DynamicResource L.playlists.delete}" Height="40" Padding="18,0" Click="PlaylistDelete_OnClick" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -562,12 +562,12 @@
                     <Border x:Name="PlaylistsEmptyPanel" Visibility="Collapsed" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
                         <StackPanel>
                             <Border Style="{StaticResource EmptyIconBadge}"><TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                            <TextBlock Text="No playlists yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
-                            <TextBlock Text="Create a playlist to group wallpapers, then add wallpapers from their ⋮ menu." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
+                            <TextBlock Text="{DynamicResource L.playlists.empty.title}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                            <TextBlock Text="{DynamicResource L.playlists.empty.body}" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,18" />
                             <Button Style="{StaticResource PrimaryButton}" Padding="18,10" HorizontalAlignment="Center" Click="NewPlaylist_OnClick">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
-                                    <TextBlock Text="Create playlist" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource L.playlists.empty.create}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -586,8 +586,8 @@
                     <Border x:Name="PlaylistDetailEmptyPanel" Visibility="Collapsed" Background="{DynamicResource SurfaceCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="18" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
                         <StackPanel>
                             <Border Style="{StaticResource EmptyIconBadge}"><TextBlock Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{DynamicResource Fg_C9D8FF}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                            <TextBlock Text="This playlist is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
-                            <TextBlock Text="Open the ⋮ menu on a wallpaper, choose Add to Playlist and switch this playlist on." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                            <TextBlock Text="{DynamicResource L.playlists.detail.empty.title}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                            <TextBlock Text="{DynamicResource L.playlists.detail.empty.body}" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
                     </Grid>
@@ -596,8 +596,8 @@
 
             <!-- Status line shared by the Wallpapers / Favorites / Playlists pages -->
             <Grid x:Name="StatusBarPanel" Grid.Row="1" Grid.Column="1" VerticalAlignment="Bottom" Height="20" Margin="24,0,12,14" IsHitTestVisible="False">
-                <TextBlock x:Name="StatusText" Text="Ready to preview" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Margin="0,0,110,0" />
-                <TextBlock x:Name="ItemCountText" Text="0 wallpapers" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" />
+                <TextBlock x:Name="StatusText" Text="{DynamicResource L.details.ready}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Margin="0,0,110,0" />
+                <TextBlock x:Name="ItemCountText" Text="{DynamicResource L.count.zeroWallpapers}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" />
             </Grid>
 
 
@@ -607,12 +607,12 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0">
-                    <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="Changes are applied immediately and saved automatically." Style="{StaticResource PageSubtitle}" />
+                    <TextBlock Text="{DynamicResource L.nav.settings}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{DynamicResource L.settings.subtitle}" Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
                   <StackPanel MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,14,28">
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="General" />
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{DynamicResource L.settings.general}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
                             <Grid Margin="22,16">
@@ -621,10 +621,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Start with Windows" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Launch m4xmudovv automatically when you sign in to Windows." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.startWithWindows.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.startWithWindows.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Start with Windows" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.startWithWindows.title}" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -633,10 +633,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Start minimized to tray" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Open silently in the system tray instead of showing the window." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.startMinimized.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.startMinimized.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Start minimized to tray" IsChecked="{Binding StartMinimizedToTray, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.startMinimized.title}" IsChecked="{Binding StartMinimizedToTray, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -645,10 +645,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Minimize to tray when closing" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="The close button hides the window to the tray; use Exit in the tray menu to quit. A running video wallpaper keeps playing." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.minimizeToTray.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.minimizeToTray.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Minimize to tray when closing" IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.minimizeToTray.title}" IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -657,10 +657,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Remember window size and position" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Reopen the window where you left it." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.rememberBounds.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.rememberBounds.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Remember window size and position" IsChecked="{Binding RememberWindowBounds, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.rememberBounds.title}" IsChecked="{Binding RememberWindowBounds, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -669,10 +669,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Restore previous state" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Reopen with the wallpaper you last selected." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.restoreState.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.restoreState.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Restore previous state" IsChecked="{Binding RestoreAppState, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.restoreState.title}" IsChecked="{Binding RestoreAppState, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -681,21 +681,21 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Apply wallpaper to lock screen" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Use the applied image on the Windows lock screen. Videos use their static thumbnail because Windows does not support video lock-screen backgrounds." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.lockScreen.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.lockScreen.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Apply wallpaper to lock screen" IsChecked="{Binding ApplyToLockScreen, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.lockScreen.title}" IsChecked="{Binding ApplyToLockScreen, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
 
                             <Grid Margin="22,16">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Snow effect" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Show a light, sparse snowfall over the app. It is disabled by default and can be turned off anytime." TextWrapping="Wrap" /></StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Snow effect" IsChecked="{Binding SnowEffectEnabled, Mode=TwoWay}" />
+                                <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.snow.title}" /><TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.snow.desc}" TextWrapping="Wrap" /></StackPanel>
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.snow.title}" IsChecked="{Binding SnowEffectEnabled, Mode=TwoWay}" />
                             </Grid>
                         </StackPanel>
                     </Border>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Performance" />
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{DynamicResource L.settings.performance}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
                             <Grid Margin="22,16">
@@ -704,10 +704,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Pause previews when minimized" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Stops the details preview while the window is minimized or hidden in the tray." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.pauseMinimized.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.pauseMinimized.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Pause previews when minimized" IsChecked="{Binding PausePreviewsWhenMinimized, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.pauseMinimized.title}" IsChecked="{Binding PausePreviewsWhenMinimized, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -716,10 +716,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Pause previews when inactive" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Pauses the preview while another window has focus, and resumes it when you return." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.pauseInactive.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.pauseInactive.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Pause previews when inactive" IsChecked="{Binding PausePreviewsWhenInactive, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.pauseInactive.title}" IsChecked="{Binding PausePreviewsWhenInactive, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -728,10 +728,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Video hover previews" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Play a muted preview inside a video card when you hover it." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.hover.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.hover.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Video hover previews" IsChecked="{Binding HoverPreviewEnabled, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.hover.title}" IsChecked="{Binding HoverPreviewEnabled, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -740,11 +740,11 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Hover preview delay" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="How long to hover before a preview starts. Longer delays avoid accidental playback." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.hoverDelay.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.hoverDelay.desc}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding HoverPreviewEnabled}">
-                                    <Slider Width="200" Minimum="0" Maximum="1000" TickFrequency="50" IsSnapToTickEnabled="True" SmallChange="50" LargeChange="100" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Hover preview delay" Value="{Binding HoverDelayMs, Mode=TwoWay}" />
+                                    <Slider Width="200" Minimum="0" Maximum="1000" TickFrequency="50" IsSnapToTickEnabled="True" SmallChange="50" LargeChange="100" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.hoverDelay.title}" Value="{Binding HoverDelayMs, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource SettingsValue}" Width="68" TextAlignment="Right" Margin="12,0,0,0" Text="{Binding HoverDelayText}" />
                                 </StackPanel>
                             </Grid>
@@ -755,20 +755,20 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Reduce background activity when idle" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="After 60 seconds in the background, minimized or hidden in the tray, pause the preview and release unused memory." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.reduceIdle.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.reduceIdle.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Reduce background activity when idle" IsChecked="{Binding ReduceBackgroundActivityWhenIdle, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.reduceIdle.title}" IsChecked="{Binding ReduceBackgroundActivityWhenIdle, Mode=TwoWay}" />
                             </Grid>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SettingsDivider}" />
                     <Grid Margin="22,16">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
-                        <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Language" /><TextBlock Style="{StaticResource SettingsDesc}" Text="English, Uzbek, or Russian. Changes are saved automatically." TextWrapping="Wrap" /></StackPanel>
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" VerticalAlignment="Center"><ComboBoxItem Content="English (ENG)" /><ComboBoxItem Content="Uzbek (UZB)" /><ComboBoxItem Content="Russian (RUSS)" /></ComboBox>
+                        <StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.language.title}" /><TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.language.desc}" TextWrapping="Wrap" /></StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" VerticalAlignment="Center"><ComboBoxItem Content="{DynamicResource L.language.en}" /><ComboBoxItem Content="{DynamicResource L.language.uz}" /><ComboBoxItem Content="{DynamicResource L.language.ru}" /></ComboBox>
                     </Grid>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Appearance" />
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{DynamicResource L.settings.appearance}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
                             <Grid Margin="22,16">
@@ -777,34 +777,34 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Theme" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Dark is the default look. System default follows the Windows app mode." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.theme.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.theme.desc}" />
                                 </StackPanel>
-                                <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center" AutomationProperties.Name="Theme" SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}">
-                                    <ComboBoxItem Content="System default" />
-                                    <ComboBoxItem Content="Dark" />
-                                    <ComboBoxItem Content="Light" />
+                                <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.theme.title}" SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="{DynamicResource L.theme.system}" />
+                                    <ComboBoxItem Content="{DynamicResource L.theme.dark}" />
+                                    <ComboBoxItem Content="{DynamicResource L.theme.light}" />
                                 </ComboBox>
                             </Grid>
                         </StackPanel>
                     </Border>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Automation" />
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{DynamicResource L.settings.automation}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Automatic playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Rotate wallpapers from the first playlist automatically." TextWrapping="Wrap" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistEnabled, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.playlist.title}" /><TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.playlist.desc}" TextWrapping="Wrap" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistEnabled, Mode=TwoWay}" /></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Playlist interval" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Choose how often the next wallpaper is applied." /></StackPanel><ComboBox Grid.Column="1" Width="120" Height="38" SelectedValuePath="Tag" SelectedValue="{Binding PlaylistIntervalMinutes, Mode=TwoWay}"><ComboBoxItem Content="5 minutes" Tag="5" /><ComboBoxItem Content="15 minutes" Tag="15" /><ComboBoxItem Content="30 minutes" Tag="30" /><ComboBoxItem Content="1 hour" Tag="60" /></ComboBox></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.playlistInterval.title}" /><TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.playlistInterval.desc}" /></StackPanel><ComboBox Grid.Column="1" Width="120" Height="38" SelectedValuePath="Tag" SelectedValue="{Binding PlaylistIntervalMinutes, Mode=TwoWay}"><ComboBoxItem Content="{DynamicResource L.settings.interval.5}" Tag="5" /><ComboBoxItem Content="{DynamicResource L.settings.interval.15}" Tag="15" /><ComboBoxItem Content="{DynamicResource L.settings.interval.30}" Tag="30" /><ComboBoxItem Content="{DynamicResource L.settings.interval.60}" Tag="60" /></ComboBox></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Shuffle playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Choose a random wallpaper instead of following the saved order." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistShuffle, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.playlistShuffle.title}" /><TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.playlistShuffle.desc}" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistShuffle, Mode=TwoWay}" /></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Pause playlist" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Pause or resume automatic wallpaper changes without deleting the playlist." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistPaused, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.playlistPaused.title}" /><TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.playlistPaused.desc}" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding PlaylistPaused, Mode=TwoWay}" /></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Gaming mode" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Pause wallpaper playback while a fullscreen game is active." TextWrapping="Wrap" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding GamingModeEnabled, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.gaming.title}" /><TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.gaming.desc}" TextWrapping="Wrap" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding GamingModeEnabled, Mode=TwoWay}" /></Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
-                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="Restore after gaming" /><TextBlock Style="{StaticResource SettingsDesc}" Text="Restore the last applied wallpaper when the game closes." /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding GamingModeRestoreWallpaper, Mode=TwoWay}" /></Grid>
+                            <Grid Margin="22,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,24,0"><TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.gamingRestore.title}" /><TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.gamingRestore.desc}" /></StackPanel><ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" IsChecked="{Binding GamingModeRestoreWallpaper, Mode=TwoWay}" /></Grid>
                         </StackPanel>
                     </Border>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Playback" />
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{DynamicResource L.settings.playback}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
                             <Grid Margin="22,16">
@@ -813,11 +813,11 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Default preview volume" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Volume of the details preview. Changing it in the details panel is remembered too." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.defaultVolume.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.defaultVolume.desc}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Slider Width="200" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Default preview volume" Value="{Binding DefaultVolumePercent, Mode=TwoWay}" />
+                                    <Slider Width="200" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.defaultVolume.title}" Value="{Binding DefaultVolumePercent, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource SettingsValue}" Width="68" TextAlignment="Right" Margin="12,0,0,0" Text="{Binding DefaultVolumeText}" />
                                 </StackPanel>
                             </Grid>
@@ -828,10 +828,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Mute previews by default" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Previews start silent; moving the volume slider unmutes the current session." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.mute.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.mute.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Mute previews by default" IsChecked="{Binding MutePreviewsByDefault, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.mute.title}" IsChecked="{Binding MutePreviewsByDefault, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -840,10 +840,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Sound for desktop video wallpapers" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Allow the current volume setting on the desktop wallpaper. Windows automatically mutes it while the PC is locked." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.desktopSound.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.desktopSound.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Sound for desktop video wallpapers" IsChecked="{Binding DesktopWallpaperSoundEnabled, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.desktopSound.title}" IsChecked="{Binding DesktopWallpaperSoundEnabled, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -852,10 +852,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Default playback speed" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Speed of the details preview and of video wallpapers. Changes in the details panel are remembered." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.defaultSpeed.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.defaultSpeed.desc}" />
                                 </StackPanel>
-                                <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center" AutomationProperties.Name="Default playback speed" SelectedValuePath="Tag" SelectedValue="{Binding DefaultSpeedTag, Mode=TwoWay}">
+                                <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.defaultSpeed.title}" SelectedValuePath="Tag" SelectedValue="{Binding DefaultSpeedTag, Mode=TwoWay}">
                                     <ComboBoxItem Content="0.5x" Tag="0.5" />
                                     <ComboBoxItem Content="0.75x" Tag="0.75" />
                                     <ComboBoxItem Content="1.0x" Tag="1" />
@@ -871,14 +871,14 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Loop video previews" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Restart videos when they end (details preview and hover previews)." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.loop.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.loop.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Loop video previews" IsChecked="{Binding LoopVideoPreviews, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.loop.title}" IsChecked="{Binding LoopVideoPreviews, Mode=TwoWay}" />
                             </Grid>
                         </StackPanel>
                     </Border>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="Library" />
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{DynamicResource L.settings.library}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
                             <Grid Margin="22,16">
@@ -887,10 +887,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Remember last category" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Reopen on the category (All, Images or Videos) you last used." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.rememberCategory.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.rememberCategory.desc}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="Remember last category" IsChecked="{Binding RememberLastCategory, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.rememberCategory.title}" IsChecked="{Binding RememberLastCategory, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -899,13 +899,13 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Thumbnail quality" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Higher quality looks sharper but uses more disk space and memory. Thumbnails are rebuilt after a change." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.thumbnailQuality.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.settings.thumbnailQuality.desc}" />
                                 </StackPanel>
-                                <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center" AutomationProperties.Name="Thumbnail quality" SelectedIndex="{Binding ThumbnailQualityIndex, Mode=TwoWay}">
-                                    <ComboBoxItem Content="Low (fastest)" />
-                                    <ComboBoxItem Content="Balanced" />
-                                    <ComboBoxItem Content="High (sharpest)" />
+                                <ComboBox Grid.Column="1" Width="200" Height="38" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource L.settings.thumbnailQuality.title}" SelectedIndex="{Binding ThumbnailQualityIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="{DynamicResource L.settings.quality.low}" />
+                                    <ComboBoxItem Content="{DynamicResource L.settings.quality.balanced}" />
+                                    <ComboBoxItem Content="{DynamicResource L.settings.quality.high}" />
                                 </ComboBox>
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
@@ -915,10 +915,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Thumbnail cache" />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.cache.title}" />
                                     <TextBlock Style="{StaticResource SettingsDesc}" Text="{Binding CacheInfoText}" />
                                 </StackPanel>
-                                <Button Grid.Column="1" Content="Clear thumbnail cache" Command="{Binding ClearCacheCommand}" Padding="18,0" Height="38" MinWidth="150" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="{DynamicResource L.settings.cache.clear}" Command="{Binding ClearCacheCommand}" Padding="18,0" Height="38" MinWidth="150" VerticalAlignment="Center" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -926,7 +926,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource SettingsTitle}" Text="Wallpapers in library" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.settings.libraryCount.title}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Style="{StaticResource SettingsValue}" TextAlignment="Right" MaxWidth="460" Text="{Binding LibraryCountText}" />
                             </Grid>
                         </StackPanel>
@@ -942,8 +942,8 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0">
-                    <TextBlock Text="About" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="Version, system information, updates and licenses." Style="{StaticResource PageSubtitle}" />
+                    <TextBlock Text="{DynamicResource L.nav.about}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{DynamicResource L.about.subtitle}" Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,18,0,0">
                   <StackPanel MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,14,28">
@@ -961,7 +961,7 @@
                         </Border>
                         <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding AppName}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" />
-                            <TextBlock Text="Live wallpapers for Windows" Style="{StaticResource PageSubtitle}" Margin="0,4,0,0" />
+                            <TextBlock Text="{DynamicResource L.about.tagline}" Style="{StaticResource PageSubtitle}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
                     <Border Style="{StaticResource SettingsCard}">
@@ -971,7 +971,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource SettingsTitle}" Text="Application" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.about.application}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Style="{StaticResource SettingsValue}" TextAlignment="Right" MaxWidth="460" Text="{Binding AppName}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
@@ -980,7 +980,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource SettingsTitle}" Text="Version" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.about.version}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Style="{StaticResource SettingsValue}" TextAlignment="Right" MaxWidth="460" Text="{Binding VersionText}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
@@ -989,7 +989,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource SettingsTitle}" Text="Windows architecture" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.about.architecture}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Style="{StaticResource SettingsValue}" TextAlignment="Right" MaxWidth="460" Text="{Binding ArchitectureText}" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
@@ -999,10 +999,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Check for updates" />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.about.check.title}" />
                                     <TextBlock Style="{StaticResource SettingsDesc}" Text="{Binding UpdateStatusText}" />
                                 </StackPanel>
-                                <Button Grid.Column="1" Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" Padding="18,0" Height="38" MinWidth="150" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="{DynamicResource L.about.check.title}" Command="{Binding CheckForUpdatesCommand}" Padding="18,0" Height="38" MinWidth="150" VerticalAlignment="Center" />
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <Grid Margin="22,16">
@@ -1011,11 +1011,11 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Help &amp; support" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Found a problem or have a question? Write to me directly." />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.about.support.title}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.about.support.desc}" />
                                 </StackPanel>
                                 <Button Grid.Column="1" x:Name="SupportButton" Padding="18,0" Height="38" MinWidth="150" VerticalAlignment="Center"
-                                        AutomationProperties.Name="Contact support by Gmail" ToolTip="Contact support" Click="Support_OnClick">
+                                        AutomationProperties.Name="{DynamicResource L.about.support.automation}" ToolTip="{DynamicResource L.about.support.button}" Click="Support_OnClick">
                                     <StackPanel Orientation="Horizontal">
                                         <!-- Gmail logo, drawn as vector shapes -->
                                         <Viewbox Width="24" Height="18" Stretch="Uniform" VerticalAlignment="Center">
@@ -1026,7 +1026,7 @@
                                                 <Path Fill="#EA4335" Data="M8,2.5 L24,14.5 L40,2.5 L40,11 L24,23 L8,11 Z" />
                                             </Canvas>
                                         </Viewbox>
-                                        <TextBlock Text="Contact support" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{DynamicResource L.about.support.button}" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </Grid>
@@ -1037,25 +1037,25 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="Telegram" />
-                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="Follow us for updates, new wallpapers, announcements and more." TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.about.telegram}" />
+                                    <TextBlock Style="{StaticResource SettingsDesc}" Text="{DynamicResource L.about.telegram.desc}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Button Grid.Column="1" x:Name="TelegramButton" Height="38" MinWidth="170" Padding="16,0" VerticalAlignment="Center"
-                                        Background="#229ED9" BorderBrush="#229ED9" Foreground="White" AutomationProperties.Name="Join our Telegram" ToolTip="Open the official Telegram channel" Click="Telegram_OnClick">
+                                        Background="#229ED9" BorderBrush="#229ED9" Foreground="White" AutomationProperties.Name="{DynamicResource L.about.telegram.button}" ToolTip="{DynamicResource L.about.telegram.tooltip}" Click="Telegram_OnClick">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="✈" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" />
-                                        <TextBlock Text="Join our Telegram" FontSize="13" Margin="9,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{DynamicResource L.about.telegram.button}" FontSize="13" Margin="9,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </Grid>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <StackPanel Margin="22,16">
-                                <TextBlock Style="{StaticResource SettingsTitle}" Text="License" />
+                                <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.about.license}" />
                                 <TextBlock Style="{StaticResource SettingsDesc}" Text="{Binding LicenseText}" />
                             </StackPanel>
                             <Border Style="{StaticResource SettingsDivider}" />
                             <StackPanel Margin="22,16">
-                                <TextBlock Style="{StaticResource SettingsTitle}" Text="Third-party acknowledgements" />
+                                <TextBlock Style="{StaticResource SettingsTitle}" Text="{DynamicResource L.about.thirdParty}" />
                                 <TextBlock Style="{StaticResource SettingsDesc}" Text="{Binding AcknowledgementsText}" />
                             </StackPanel>
                         </StackPanel>

@@ -355,7 +355,8 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task CheckForUpdatesAsync()
     {
         var version = typeof(MainViewModel).Assembly.GetName().Version ?? new Version(3, 3, 2);
-        var message = await UpdateChecker.CheckAsync(Settings.UpdateFeedUrl, version);
+        var result = await UpdateChecker.CheckAsync(Settings.UpdateFeedUrl, version);
+        var message = UpdateChecker.Describe(result);
         UpdateStatusText = message;
         StatusText = message;
     }

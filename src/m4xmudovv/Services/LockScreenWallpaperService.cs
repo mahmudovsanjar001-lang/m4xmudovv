@@ -42,15 +42,15 @@ internal static class LockScreenWallpaperService
 
     public static async Task<(bool Success, string Message)> ApplyAsync(string path)
     {
-        if (!OperatingSystem.IsWindows()) return (false, "Lock-screen wallpaper is available only on Windows.");
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return (false, "The lock-screen image file does not exist.");
+        if (!OperatingSystem.IsWindows()) return (false, LocalizationService.T("lockscreen.windowsOnly"));
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return (false, LocalizationService.T("lockscreen.fileMissing"));
 
         string prepared;
         try { prepared = await Task.Run(() => PrepareCopy(path, UserFolder)); }
         catch (Exception ex)
         {
             AppLog.Error("Lock-screen: preparing the image failed.", ex);
-            return (false, $"The image could not be prepared for the lock screen: {ex.Message}");
+            return (false, LocalizationService.F("lockscreen.prepareFailed", ex.Message));
         }
 
         // ---- 1. Official API ----
@@ -59,7 +59,7 @@ internal static class LockScreenWallpaperService
         {
             if (!UserProfilePersonalizationSettings.IsSupported())
             {
-                apiProblem = "this Windows edition does not support the lock-screen API";
+                apiProblem = LocalizationService.T("lockscreen.apiUnsupported");
             }
             else
             {
@@ -70,9 +70,9 @@ internal static class LockScreenWallpaperService
                     UsedPolicyPath = false;
                     CleanupOldCopies(UserFolder, prepared);
                     AppLog.Info($"Lock-screen: API accepted '{prepared}'.");
-                    return (true, $"Lock-screen image set to “{Path.GetFileName(path)}”.");
+                    return (true, LocalizationService.F("lockscreen.set", Path.GetFileName(path)));
                 }
-                apiProblem = "Windows returned false";
+                apiProblem = LocalizationService.T("lockscreen.apiFalse");
             }
         }
         catch (Exception ex)
@@ -88,7 +88,7 @@ internal static class LockScreenWallpaperService
         catch (Exception ex)
         {
             AppLog.Error("Lock-screen: copying to the shared folder failed.", ex);
-            return (false, $"Windows refused the lock-screen image ({apiProblem}).");
+            return (false, LocalizationService.F("lockscreen.refused", apiProblem));
         }
 
         var (ok, message) = await RunElevatedAsync($"{SetCommand} \"{shared}\"");
@@ -97,9 +97,9 @@ internal static class LockScreenWallpaperService
             UsedPolicyPath = true;
             CleanupOldCopies(UserFolder, prepared);
             CleanupOldCopies(SharedFolder, shared);
-            return (true, $"Lock-screen image set to “{Path.GetFileName(path)}” (applies the next time you lock).");
+            return (true, LocalizationService.F("lockscreen.setNextLock", Path.GetFileName(path)));
         }
-        return (false, $"Windows refused the lock-screen image ({apiProblem}). {message}");
+        return (false, LocalizationService.F("lockscreen.refused", apiProblem) + " " + message);
     }
 
     /// <summary>Removes the registry override created by the fallback so Windows controls the lock screen again.</summary>
@@ -107,7 +107,7 @@ internal static class LockScreenWallpaperService
     {
         var (ok, message) = await RunElevatedAsync(ClearCommand);
         if (ok) UsedPolicyPath = false;
-        return (ok, ok ? "Lock-screen override removed. Windows controls the lock screen again." : message);
+        return (ok, ok ? LocalizationService.T("lockscreen.removed") : message);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -145,11 +145,11 @@ internal static class LockScreenWallpaperService
     private static async Task<(bool Success, string Message)> RunElevatedAsync(string arguments)
     {
         var exe = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(exe)) return (false, "The app location could not be determined.");
+        if (string.IsNullOrWhiteSpace(exe)) return (false, LocalizationService.T("lockscreen.appLocationUnknown"));
         if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
         {
             var dll = System.Reflection.Assembly.GetEntryAssembly()?.Location;
-            if (string.IsNullOrEmpty(dll)) return (false, "The app location could not be determined.");
+            if (string.IsNullOrEmpty(dll)) return (false, LocalizationService.T("lockscreen.appLocationUnknown"));
             arguments = $"\"{dll}\" {arguments}";
         }
 
@@ -157,20 +157,20 @@ internal static class LockScreenWallpaperService
         {
             var info = new ProcessStartInfo(exe, arguments) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
             using var process = Process.Start(info);
-            if (process is null) return (false, "The administrator helper could not be started.");
+            if (process is null) return (false, LocalizationService.T("lockscreen.helperFailed"));
             await process.WaitForExitAsync();
             return process.ExitCode == 0
                 ? (true, string.Empty)
-                : (false, $"The administrator helper failed (code {process.ExitCode}). See the log: {AppLog.LogPath}");
+                : (false, LocalizationService.F("lockscreen.helperExit", process.ExitCode, AppLog.LogPath));
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            return (false, "Administrator permission was declined, so the lock screen was not changed.");
+            return (false, LocalizationService.T("lockscreen.declined"));
         }
         catch (Exception ex)
         {
             AppLog.Error("Lock-screen: starting the administrator helper failed.", ex);
-            return (false, $"The administrator helper could not be started: {ex.Message}");
+            return (false, LocalizationService.F("lockscreen.helperFailedDetail", ex.Message));
         }
     }
 
@@ -196,7 +196,7 @@ internal static class LockScreenWallpaperService
         }
 
         var backup = JsonSerializer.Deserialize<PolicyBackup>(File.ReadAllText(PolicyBackupFile));
-        if (backup is null) throw new InvalidDataException("The lock-screen policy backup is invalid.");
+        if (backup is null) throw new InvalidDataException(LocalizationService.T("lockscreen.policyBackupInvalid"));
 
         if (backup.ImagePath is null) key.DeleteValue("LockScreenImagePath", throwOnMissingValue: false);
         else key.SetValue("LockScreenImagePath", backup.ImagePath, RegistryValueKind.String);

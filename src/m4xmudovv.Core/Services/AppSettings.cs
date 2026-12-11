@@ -81,6 +81,22 @@ public sealed class AppSettings
     /// <summary>Optional https URL of a JSON update feed: {"version":"1.2.0","url":"https://..."}. Empty = no update source.</summary>
     public string UpdateFeedUrl { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Enables the General switches that are safe on a fresh install: reversible, no administrator rights and no
+    /// way to lock the user out. Only called when settings.json did not exist, so saved preferences are never touched.
+    /// "Start with Windows" is registered by each shell (the registry on Windows, an XDG entry on Linux) and is
+    /// therefore not set here. "Apply to lock screen" stays off on purpose: Windows only accepts it through an
+    /// administrator override or the lock-screen API, and it changes the sign-in screen, so it must stay opt-in.
+    /// </summary>
+    public void ApplyFirstRunDefaults()
+    {
+        StartMinimizedToTray = true;
+        MinimizeToTrayOnClose = true;
+        RememberWindowBounds = true;
+        RestoreAppState = true;
+        SnowEffectEnabled = true;
+    }
+
     /// <summary>Clamps values that could have been edited by hand to safe ranges.</summary>
     public void Sanitize()
     {

@@ -55,6 +55,9 @@ public partial class App : Application
         _settingsService = new SettingsService();
         var settings = _settingsService.Settings;
 
+        // The language catalog is ready before any window is created, so the first frame is already translated.
+        LocalizationService.Initialize(settings.Language);
+
         // Theme first, so the window never flashes in the wrong colours.
         _themeService = new ThemeService();
         _themeService.Apply(settings.Theme);
@@ -76,7 +79,10 @@ public partial class App : Application
 
         SessionEnding += (_, _) => _mainWindow?.PrepareForExit();   // never block a Windows sign-out by hiding to the tray
 
-        if (settings.StartMinimizedToTray || startedFromWindows) _mainWindow.StartInTray();
+        // On a fresh install the safe General defaults turn on "start minimized", but the very first launch must be
+        // visible: hiding into the tray before the user has ever seen the window would look like nothing happened.
+        var hideOnStart = (settings.StartMinimizedToTray && !_settingsService.IsFirstRun) || startedFromWindows;
+        if (hideOnStart) _mainWindow.StartInTray();
         else _mainWindow.Show();
         AppLog.Info($"Startup phase: tray/window requested at {startupTimer.ElapsedMilliseconds} ms.");
         try
@@ -99,8 +105,7 @@ public partial class App : Application
             try
             {
                 MessageBox.Show(
-                    "An unexpected error occurred. The application will try to keep running.\n\n" +
-                    $"Details were written to:\n{AppLog.LogPath}",
+                    LocalizationService.F("app.unhandled", AppLog.LogPath),
                     "m4xmudovv", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch (Exception)

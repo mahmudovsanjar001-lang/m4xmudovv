@@ -46,8 +46,15 @@ public sealed class Playlist : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// UI hook used by the desktop shell to render the count in the current language. The core model stays
+    /// UI-neutral; when no formatter is assigned (Linux shell, tests) the English default is used.
+    /// </summary>
+    public static Func<int, string>? CountFormatter { get; set; }
+
     [JsonIgnore]
-    public string CountText => Items.Count == 1 ? "1 wallpaper" : $"{Items.Count} wallpapers";
+    public string CountText => CountFormatter?.Invoke(Items.Count)
+        ?? (Items.Count == 1 ? "1 wallpaper" : $"{Items.Count} wallpapers");
 
     public bool Contains(string filePath) =>
         Items.Exists(path => string.Equals(path, filePath, PathIdentity.Comparison));

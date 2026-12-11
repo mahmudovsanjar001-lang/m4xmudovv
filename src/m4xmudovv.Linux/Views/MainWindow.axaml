@@ -820,19 +820,6 @@
                   <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
                                 IsEnabled="False" IsChecked="False" />
                 </Grid>
-                <Border Classes="settingsDivider" />
-                <Grid Margin="22,16">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel Margin="0,0,24,0">
-                    <TextBlock Classes="settingsTitle" Text="Glass effect" />
-                    <TextBlock Classes="settingsDesc" Text="Windows only: the Linux shell uses the solid dark palette." TextWrapping="Wrap" />
-                  </StackPanel>
-                  <ToggleButton Grid.Column="1" Classes="switch" VerticalAlignment="Center"
-                                IsEnabled="False" IsChecked="False" />
-                </Grid>
               </StackPanel>
             </Border>
 

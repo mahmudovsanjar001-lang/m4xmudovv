@@ -25,7 +25,7 @@ internal sealed class VideoWallpaperHost
 
         var fileProblem = WallpaperDiagnostics.PreflightFile(path);
         if (fileProblem is not null)
-            return WallpaperApplyResult.FailWithLog($"The video “{title}” cannot be used: {fileProblem}.");
+            return WallpaperApplyResult.FailWithLog(LocalizationService.F("host.video.cannotUse", title, fileProblem));
 
         // The WorkerW layer is created on request; retry briefly in case the shell is slow to create it.
         var layout = NativeMethods.DiscoverShell();
@@ -38,19 +38,19 @@ internal sealed class VideoWallpaperHost
         foreach (var line in NativeMethods.DescribeShell()) AppLog.Info("Shell: " + line);
 
         if (!layout.IsValid)
-            return WallpaperApplyResult.FailWithLog($"Video wallpaper could not start: {layout.Error}");
+            return WallpaperApplyResult.FailWithLog(LocalizationService.F("host.video.startFailed", layout.Error));
         AppLog.Info($"Shell layout: {layout.Kind}; WorkerW: {NativeMethods.DescribeWindow(layout.WorkerW)}");
 
         var monitors = DesktopWallpaperApi.GetMonitors();
         if (monitors.Count == 0)
-            return WallpaperApplyResult.FailWithLog("No monitors were found, so the video wallpaper could not be placed.");
+            return WallpaperApplyResult.FailWithLog(LocalizationService.T("host.video.noMonitors"));
 
         var targets = layout.IsRaisedDesktop && layout.ShellDefView != IntPtr.Zero
-            ? new List<AttachTarget> { new(layout.Progman, layout.ShellDefView, "Progman raised desktop", UseLayeredParenting: true) }
-            : new List<AttachTarget> { new(layout.WorkerW, IntPtr.Zero, "WorkerW") };
+            ? new List<AttachTarget> { new(layout.Progman, layout.ShellDefView, LocalizationService.T("attach.target.raisedDesktop"), UseLayeredParenting: true) }
+            : new List<AttachTarget> { new(layout.WorkerW, IntPtr.Zero, LocalizationService.T("attach.target.workerw")) };
 
         if (layout.IsProgmanChild && !layout.IsRaisedDesktop)
-            targets.Add(new AttachTarget(layout.Progman, NativeMethods.HWND_BOTTOM, "Progman (bottom of z-order)"));
+            targets.Add(new AttachTarget(layout.Progman, NativeMethods.HWND_BOTTOM, LocalizationService.T("attach.target.progmanBottom")));
 
         // Hardware decoding is preferred, but some GPU/driver combinations report Playing while
         // leaving the decoded clock at 0 ms. A clean software-engine restart handles that case.
@@ -70,7 +70,7 @@ internal sealed class VideoWallpaperHost
         }
 
         var summary = string.Join("\n", errors.Where(error => !string.IsNullOrWhiteSpace(error)).Select(error => "• " + error));
-        return WallpaperApplyResult.FailWithLog($"The video wallpaper could not be started after hardware and software decoder attempts.\n{summary}");
+        return WallpaperApplyResult.FailWithLog(LocalizationService.F("host.video.allDecodersFailed", summary));
     }
 
     private async Task<WallpaperApplyResult> StartWithEngineAsync(
@@ -109,7 +109,7 @@ internal sealed class VideoWallpaperHost
             {
                 Stop();
                 DesktopWallpaperApi.ReapplyCurrent();
-                return WallpaperApplyResult.FailWithLog($"Timed out after {OpenTimeout.TotalSeconds:0} s while opening “{title}” in {mode} mode.");
+                return WallpaperApplyResult.FailWithLog(LocalizationService.F("host.video.openTimeout", OpenTimeout.TotalSeconds.ToString("0"), title, mode));
             }
 
             var results = await all;
@@ -120,7 +120,7 @@ internal sealed class VideoWallpaperHost
                 if (results[i] is null) survivors.Add(attemptWindows[i]);
                 else
                 {
-                    failures.Add($"monitor {attemptWindows[i].Monitor.Id}: {results[i]}");
+                    failures.Add(LocalizationService.F("host.video.monitorFailed", attemptWindows[i].Monitor.Id, results[i]));
                     attemptWindows[i].Stop();
                 }
             }
@@ -130,8 +130,8 @@ internal sealed class VideoWallpaperHost
             if (_windows.Count == 0)
             {
                 DesktopWallpaperApi.ReapplyCurrent();
-                var detail = failures.Count > 0 ? failures[0] : "all monitor windows failed before reporting a reason";
-                return WallpaperApplyResult.FailWithLog($"The video wallpaper could not be started in {mode} mode: {detail}");
+                var detail = failures.Count > 0 ? failures[0] : LocalizationService.T("host.video.allMonitorsFailed");
+                return WallpaperApplyResult.FailWithLog(LocalizationService.F("host.video.decoderFailed", mode, detail));
             }
 
             // "Opened" is not enough: confirm the output is attached and the decoded clock advances.
@@ -142,12 +142,12 @@ internal sealed class VideoWallpaperHost
                 AppLog.Info("Check: " + window.DescribeState());
                 if (!window.IsStillAttachedAndVisible())
                 {
-                    failures.Add($"monitor {window.Monitor.Id}: the desktop window disappeared or is not visible");
+                    failures.Add(LocalizationService.F("host.video.monitorFailed", window.Monitor.Id, LocalizationService.T("host.video.windowGone")));
                     window.Stop();
                 }
                 else if (!window.IsPlaybackProgressing())
                 {
-                    failures.Add($"monitor {window.Monitor.Id}: decoder stalled with no clock progress in {mode} mode");
+                    failures.Add(LocalizationService.F("host.video.monitorFailed", window.Monitor.Id, LocalizationService.F("host.video.decoderStalled", mode)));
                     window.Stop();
                 }
                 else healthy.Add(window);
@@ -158,13 +158,13 @@ internal sealed class VideoWallpaperHost
             if (_windows.Count == 0)
             {
                 DesktopWallpaperApi.ReapplyCurrent();
-                var detail = failures.Count > 0 ? failures[0] : "all monitor windows failed the playback health check";
-                return WallpaperApplyResult.FailWithLog($"The video wallpaper could not be started in {mode} mode: {detail}");
+                var detail = failures.Count > 0 ? failures[0] : LocalizationService.T("host.video.healthCheckFailed");
+                return WallpaperApplyResult.FailWithLog(LocalizationService.F("host.video.decoderFailed", mode, detail));
             }
 
             var attached = string.Join(", ", _windows.Select(window => window.AttachedTo).Distinct());
-            var message = $"Video wallpaper “{title}” is playing on {_windows.Count} of {monitors.Count} monitor(s) ({options.FitMode}, {options.SpeedRatio:0.##}x, muted; decoder={mode}; attached via {attached}).";
-            if (failures.Count > 0) message += $" Problems: {string.Join("; ", failures)}";
+            var message = LocalizationService.F("host.video.success", title, _windows.Count, monitors.Count, options.FitMode, options.SpeedRatio.ToString("0.##"), mode, attached);
+            if (failures.Count > 0) message += LocalizationService.F("host.problems", string.Join("; ", failures));
             AppLog.Info("=== Video wallpaper OK: " + message);
             return WallpaperApplyResult.Ok(message);
         }
@@ -178,7 +178,7 @@ internal sealed class VideoWallpaperHost
             AppLog.Error($"Video wallpaper start failed in {mode} mode.", ex);
             Stop();
             DesktopWallpaperApi.ReapplyCurrent();
-            return WallpaperApplyResult.FailWithLog($"The video wallpaper could not be started in {mode} mode: {ex.Message}");
+            return WallpaperApplyResult.FailWithLog(LocalizationService.F("host.video.decoderFailed", mode, ex.Message));
         }
     }
 

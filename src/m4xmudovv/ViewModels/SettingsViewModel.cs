@@ -22,9 +22,11 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly SettingsService _service;
     private readonly WallpaperThumbnailService _thumbnails;
     private readonly Func<(int Total, int Images, int Videos)> _libraryStats;
-    private string _cacheInfoText = "Calculating…";
-    private string _libraryCountText = "0 wallpapers";
-    private string _updateStatusText = "Check whether a newer version of m4xmudovv is available.";
+    private string _cacheInfoText = LocalizationService.T("vm.cache.calculating");
+    private string _libraryCountText = LocalizationService.T("count.zeroWallpapers");
+    private string _updateStatusText = LocalizationService.T("update.initial");
+    private string _updateStatusKey = "update.initial";
+    private object?[] _updateStatusArgs = [];
 
     public SettingsViewModel(AppSettings settings, SettingsService service, WallpaperThumbnailService thumbnails,
                              Func<(int Total, int Images, int Videos)> libraryStats)
@@ -59,7 +61,11 @@ public sealed class SettingsViewModel : ObservableObject
                 // the user is told why, and the switch snaps back once the binding has finished updating.
                 _settings.StartWithWindows = result.State.IsEnabled;
                 _service.ScheduleSave();
-                ErrorRaised?.Invoke($"Could not turn “Start with Windows” {(value ? "on" : "off")}.\n\n{result.Message}");
+                var state = LocalizationService.T(value ? "common.on" : "common.off");
+                var reason = string.IsNullOrEmpty(result.MessageKey)
+                    ? result.Message
+                    : LocalizationService.F(result.MessageKey, result.MessageArgs ?? []);
+                ErrorRaised?.Invoke(LocalizationService.F("vm.startup.failed", state, reason));
                 Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => OnPropertyChanged(nameof(StartWithWindows))));
                 return;
             }
@@ -134,7 +140,9 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    public string HoverDelayText => _settings.HoverPreviewDelayMs == 0 ? "Instant" : $"{_settings.HoverPreviewDelayMs} ms";
+    public string HoverDelayText => _settings.HoverPreviewDelayMs == 0
+        ? LocalizationService.T("vm.hover.instant")
+        : LocalizationService.F("vm.hover.ms", _settings.HoverPreviewDelayMs);
 
     public bool ReduceBackgroundActivityWhenIdle
     {
@@ -300,13 +308,9 @@ public sealed class SettingsViewModel : ObservableObject
         private set => SetField(ref _updateStatusText, value);
     }
 
-    public string LicenseText =>
-        "No license file is bundled with this build. Until the author adds one, all rights remain with the author.";
+    public string LicenseText => LocalizationService.T("about.license.body");
 
-    public string AcknowledgementsText =>
-        ".NET 8, Windows Presentation Foundation and Windows Forms (used only for the tray icon) are © Microsoft and released under the MIT License. " +
-        "Icons come from Segoe Fluent Icons / Segoe MDL2 Assets, which are Windows system fonts and are not bundled. " +
-        "No other third-party packages are used.";
+    public string AcknowledgementsText => LocalizationService.T("about.credits.body");
 
     // ---------------- Refresh helpers (called by the main window) ----------------
     /// <summary>Recomputes the cache size and library counts; call when the Settings page opens or the library changes.</summary>
@@ -320,7 +324,9 @@ public sealed class SettingsViewModel : ObservableObject
     public void RefreshLibrary()
     {
         var (total, images, videos) = _libraryStats();
-        LibraryCountText = $"{total} wallpaper{(total == 1 ? string.Empty : "s")} • {images} image{(images == 1 ? string.Empty : "s")} • {videos} video{(videos == 1 ? string.Empty : "s")}";
+        LibraryCountText = total == 1
+            ? LocalizationService.F("vm.libraryCountOne", total, images, videos)
+            : LocalizationService.F("vm.libraryCount", total, images, videos);
     }
 
     public void RefreshCache()
@@ -337,8 +343,8 @@ public sealed class SettingsViewModel : ObservableObject
         var (files, bytes) = await System.Threading.Tasks.Task.Run(() => _thumbnails.GetCacheStats());
         if (version != _cacheRefreshVersion) return;   // a newer refresh (or a clear) superseded this one
         CacheInfoText = files == 0
-            ? "The thumbnail cache is empty."
-            : $"{FormatBytes(bytes)} in {files} file{(files == 1 ? string.Empty : "s")}. Cached thumbnails make the library open quickly.";
+            ? LocalizationService.T("vm.cache.empty")
+            : LocalizationService.F("vm.cache.info", FormatBytes(bytes), FileCount(files));
     }
 
     /// <summary>The main window changed a setting itself (e.g. the Volume slider): refresh the page and save, without re-applying it.</summary>
@@ -361,26 +367,88 @@ public sealed class SettingsViewModel : ObservableObject
     private async System.Threading.Tasks.Task ClearCacheAsync()
     {
         _cacheRefreshVersion++;   // discard any in-flight stats read
-        CacheInfoText = "Clearing…";
+        CacheInfoText = LocalizationService.T("vm.cache.clearing");
         var (files, bytes) = await System.Threading.Tasks.Task.Run(() => _thumbnails.ClearCache());
         CacheInfoText = files == 0
-            ? "The thumbnail cache was already empty."
-            : $"Cleared {files} file{(files == 1 ? string.Empty : "s")} ({FormatBytes(bytes)}). Thumbnails already on screen stay visible; they are recreated when needed.";
+            ? LocalizationService.T("vm.cache.clearedEmpty")
+            : LocalizationService.F("vm.cache.cleared", FileCount(files), FormatBytes(bytes));
         AppLog.Info($"Thumbnail cache cleared: {files} files, {bytes} bytes.");
     }
 
     private async System.Threading.Tasks.Task CheckForUpdatesAsync()
     {
-        UpdateStatusText = "Checking for updates…";
+        SetUpdateStatus("update.checking");
         try
         {
-            UpdateStatusText = await UpdateChecker.CheckAsync(_settings.UpdateFeedUrl, AppVersion);
+            var result = await UpdateChecker.CheckAsync(_settings.UpdateFeedUrl, AppVersion);
+            switch (result.Status)
+            {
+                case UpdateCheckStatus.Available:
+                    var message = LocalizationService.F("update.available", result.Version, result.Detail);
+                    if (!string.IsNullOrWhiteSpace(result.Link))
+                        message += LocalizationService.F("update.download", result.Link);
+                    SetUpdateStatusLiteral(message);
+                    break;
+                case UpdateCheckStatus.UpToDate:
+                    SetUpdateStatus("update.upToDate", result.Version);
+                    break;
+                case UpdateCheckStatus.NoSource:
+                    SetUpdateStatus("update.noSource", result.Version);
+                    break;
+                case UpdateCheckStatus.InvalidUrl:
+                    SetUpdateStatus("update.invalidUrl");
+                    break;
+                case UpdateCheckStatus.InvalidVersion:
+                    SetUpdateStatus("update.invalidVersion");
+                    break;
+                case UpdateCheckStatus.ServerUnreachable:
+                    SetUpdateStatus("update.serverUnreachable", result.Detail ?? string.Empty);
+                    break;
+                case UpdateCheckStatus.Timeout:
+                    SetUpdateStatus("update.timeout");
+                    break;
+                default:
+                    SetUpdateStatus("update.invalidJson");
+                    break;
+            }
         }
         catch (Exception ex)
         {
-            UpdateStatusText = "The update check failed: " + ex.Message;
+            SetUpdateStatus("update.failed", ex.Message);
         }
     }
+
+    /// <summary>Re-renders every text this page owns after the UI language changed.</summary>
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(HoverDelayText));
+        OnPropertyChanged(nameof(DefaultVolumeText));
+        OnPropertyChanged(nameof(LicenseText));
+        OnPropertyChanged(nameof(AcknowledgementsText));
+        RefreshLibrary();
+        RefreshCache();
+        // A composed "update available" line has no catalog key; leave it as it is instead of blanking it.
+        if (!string.IsNullOrEmpty(_updateStatusKey))
+            UpdateStatusText = LocalizationService.F(_updateStatusKey, _updateStatusArgs);
+    }
+
+    private void SetUpdateStatus(string key, params object?[] args)
+    {
+        _updateStatusKey = key;
+        _updateStatusArgs = args;
+        UpdateStatusText = LocalizationService.F(key, args);
+    }
+
+    private void SetUpdateStatusLiteral(string text)
+    {
+        _updateStatusKey = string.Empty;
+        _updateStatusArgs = [];
+        UpdateStatusText = text;
+    }
+
+    private static string FileCount(int files) => files == 1
+        ? LocalizationService.T("vm.cache.fileOne")
+        : LocalizationService.F("vm.cache.files", files);
 
     // ---------------- Plumbing ----------------
     private void Commit(string settingName, Action write, params string[] changedProperties)

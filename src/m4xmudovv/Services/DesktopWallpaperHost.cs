@@ -42,7 +42,7 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
         {
             AppLog.Info($"ApplyAsync: title='{wallpaper.Title}' type={wallpaper.Type} path='{wallpaper.FilePath}'");
             if (string.IsNullOrWhiteSpace(wallpaper.FilePath))
-                return WallpaperApplyResult.FailWithLog($"“{wallpaper.Title}” has no file path stored in the library.");
+                return WallpaperApplyResult.FailWithLog(LocalizationService.F("service.imageNoPath", wallpaper.Title));
 
             if (wallpaper.Type == WallpaperType.Video)
             {
@@ -72,7 +72,7 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
 
         var fileProblem = WallpaperDiagnostics.PreflightFile(wallpaper.FilePath);
         if (fileProblem is not null)
-            return WallpaperApplyResult.FailWithLog($"The image “{wallpaper.Title}” cannot be used: {fileProblem}.");
+            return WallpaperApplyResult.FailWithLog(LocalizationService.F("service.imageCannotUse", wallpaper.Title, fileProblem));
 
         string file;
         try { file = await PrepareImageFileAsync(wallpaper.FilePath, cancellationToken); }
@@ -80,7 +80,7 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
         catch (Exception ex)
         {
             AppLog.Error("Preparing the image failed.", ex);
-            return WallpaperApplyResult.FailWithLog($"The image “{wallpaper.Title}” could not be decoded: {ex.Message}");
+            return WallpaperApplyResult.FailWithLog(LocalizationService.F("service.imageDecodeFailed", wallpaper.Title, ex.Message));
         }
         AppLog.Info($"Wallpaper file to apply: '{file}'");
 
@@ -99,12 +99,12 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
             var verification = DesktopWallpaperApi.Verify(file, options.FitMode);
             AppLog.Info($"IDesktopWallpaper verification: available={verification.Available} matches={verification.Matches} ({verification.Details})");
             if (verification.Matches) return Success(wallpaper, options, "IDesktopWallpaper", verification.Details);
-            attempts.Add($"IDesktopWallpaper: Windows accepted the call but {(verification.Available ? "reports a different state: " : "could not confirm it: ")}{verification.Details}");
+            attempts.Add(LocalizationService.F(verification.Available ? "diag.iDesktop.different" : "diag.iDesktop.unconfirmed", verification.Details));
         }
         catch (Exception ex)
         {
             AppLog.Error("IDesktopWallpaper failed.", ex);
-            attempts.Add($"IDesktopWallpaper: {Describe(ex)}");
+            attempts.Add(LocalizationService.F("diag.engine", "IDesktopWallpaper", Describe(ex)));
         }
 
         // Attempt 2: classic registry + SystemParametersInfo.
@@ -125,25 +125,25 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
                 if (PathsEqual(reported, file))
                     return Success(wallpaper, options, "SystemParametersInfo", "Windows confirmed the wallpaper path via SPI_GETDESKWALLPAPER");
 
-                attempts.Add($"SystemParametersInfo: SPI_GETDESKWALLPAPER reports '{reported}', expected '{file}'");
+                attempts.Add(LocalizationService.F("diag.spi.reported", reported ?? string.Empty, file));
             }
-            attempts.Add($"SystemParametersInfo: Windows accepted the call but reports a different state: {verification.Details}");
+            attempts.Add(LocalizationService.F("diag.spi.different", verification.Details));
         }
         catch (Exception ex)
         {
             AppLog.Error("SystemParametersInfo failed.", ex);
-            attempts.Add($"SystemParametersInfo: {Describe(ex)}");
+            attempts.Add(LocalizationService.F("diag.engine", "SystemParametersInfo", Describe(ex)));
         }
 
         if (hadWallpaper) DesktopWallpaperApi.ReapplyCurrent();
         return WallpaperApplyResult.FailWithLog(
-            $"Windows did not apply “{wallpaper.Title}” as the desktop wallpaper.\n\n" + string.Join("\n", attempts.Select(a => "• " + a)));
+            LocalizationService.F("service.notApplied", wallpaper.Title, string.Join("\n", attempts.Select(a => "• " + a))));
     }
 
     private static WallpaperApplyResult Success(WallpaperItem wallpaper, WallpaperApplyOptions options, string method, string detail)
     {
         var monitorCount = DesktopWallpaperApi.GetMonitors().Count;
-        var message = $"Desktop wallpaper set to “{wallpaper.Title}” on {monitorCount} monitor(s) ({options.FitMode}).";
+        var message = LocalizationService.F("host.image.success", wallpaper.Title, monitorCount, options.FitMode);
         AppLog.Info($"=== Image wallpaper OK via {method}: {message} [{detail}]");
         return WallpaperApplyResult.Ok(message);
     }
@@ -206,6 +206,21 @@ public sealed class DesktopWallpaperHost : IWallpaperHost
         _video.Pause();
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Stops video decoding while the Windows session is locked (nobody can see the screen) and reports whether
+    /// there was a running video wallpaper to resume. HTML wallpapers are left alone: they are browser content,
+    /// not a decoder, and stopping them would reload the page on every unlock.
+    /// </summary>
+    public bool PauseVideoForSessionLock()
+    {
+        if (!_video.IsRunning) return false;
+        _video.Pause();
+        return true;
+    }
+
+    /// <summary>Resumes a video wallpaper paused by <see cref="PauseVideoForSessionLock"/>.</summary>
+    public void ResumeVideoForSessionUnlock() => _video.Resume();
 
     public Task StopAsync(CancellationToken cancellationToken = default)
     {

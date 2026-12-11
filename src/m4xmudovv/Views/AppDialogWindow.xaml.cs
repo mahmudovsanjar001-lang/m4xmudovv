@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using m4xmudovv.Services;
 
 namespace m4xmudovv.Views;
 
@@ -97,7 +98,7 @@ public partial class AppDialogWindow : Window
     {
         if (_validate is null) return;
         var text = InputBox.Text.Trim();
-        var error = text.Length == 0 ? "Enter a name." : _validate(text);
+        var error = text.Length == 0 ? LocalizationService.T("dialog.validation.emptyName") : _validate(text);
         ErrorText.Text = error ?? string.Empty;
         // An empty box is not an error worth shouting about; just keep the button disabled.
         ErrorText.Visibility = error is null || text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;

@@ -25,9 +25,16 @@ public sealed class SettingsStore
         _file = filePath ?? Path.Combine(
             AppPaths.DataRoot,
             "settings.json");
+        IsFirstRun = !File.Exists(_file);
     }
 
     public string FilePath => _file;
+
+    /// <summary>
+    /// True when there was no settings.json at all, i.e. this is a fresh install. Used to enable the safe
+    /// General defaults once; an existing file is always loaded untouched, so saved preferences never change.
+    /// </summary>
+    public bool IsFirstRun { get; }
 
     public AppSettings Load()
     {

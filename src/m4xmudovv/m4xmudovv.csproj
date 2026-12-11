@@ -18,7 +18,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Windows Forms is used ONLY for the system tray icon (NotifyIcon). -->
     <UseWindowsForms>true</UseWindowsForms>
-    <Version>3.3.5</Version>
+    <Version>3.3.6</Version>
     <!-- Fast start (important for "Start with Windows"): precompiled code (ReadyToRun) so nothing has to be JIT-compiled at
          launch, self-contained so the installer works on a PC without .NET, no extra language folders. -->
     <SelfContained>true</SelfContained>
@@ -45,6 +45,10 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\m4xmudovv-logo.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- One catalog, three languages. Embedded so a missing loose file can never blank the UI. -->
+    <EmbeddedResource Include="Localization\strings.json" LogicalName="m4xmudovv.Localization.strings.json" />
   </ItemGroup>
   <ItemGroup>
     <!-- The release workflow injects the bundled wallpaper pack before publishing the full installer. -->

@@ -46,12 +46,12 @@
             <Button x:Name="NewItemButton" Visibility="Collapsed" Height="38" Padding="16,0" HorizontalAlignment="Left" Margin="0,4,0,0" Click="NewItem_OnClick">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
-                    <TextBlock Text="New playlist" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource L.playlists.new}" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-                <Button x:Name="CancelButton" Content="Cancel" MinWidth="100" Height="40" Padding="18,0" Margin="0,0,10,0" IsCancel="True" Click="Cancel_OnClick" />
+                <Button x:Name="CancelButton" Content="{DynamicResource L.common.cancel}" MinWidth="100" Height="40" Padding="18,0" Margin="0,0,10,0" IsCancel="True" Click="Cancel_OnClick" />
                 <Button x:Name="ConfirmButton" Style="{StaticResource PrimaryButton}" MinWidth="110" Height="40" Padding="18,0" IsDefault="True" Click="Confirm_OnClick" />
             </StackPanel>
         </StackPanel>

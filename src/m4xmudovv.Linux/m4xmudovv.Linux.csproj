@@ -8,7 +8,7 @@
     <AssemblyName>m4xmudovv.Linux</AssemblyName>
     <RootNamespace>m4xmudovv.Linux</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-    <Version>3.3.5</Version>
+    <Version>3.3.6</Version>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -67,6 +68,10 @@ public partial class MainWindow : Window
     private bool _restoredAppliedWallpaper;
     private bool _gamingWasActive;
     private bool _desktopWallpaperPaused;
+    private bool _videoPausedForSessionLock;
+    private string _statusKey = "details.ready";
+    private object?[] _statusArgs = [];
+    private string? _statusLiteral;
     // The details preview is 200 DIP tall; decoding the full 4K/8K source there wasted tens of MB of RAM.
     private const int PreviewDecodeSize = 1280;
 
@@ -89,11 +94,15 @@ public partial class MainWindow : Window
         _themeService = themeService;
         _startedFromWindows = startedFromWindows;
         _thumbnailService.Quality = _settings.ThumbnailQuality;
+        // The core Playlist model stays UI-neutral; the shell supplies the localized count.
+        Playlist.CountFormatter = count => count == 1
+            ? LocalizationService.T("noun.wallpaper.one")
+            : LocalizationService.F("noun.wallpaper.many", count);
         _settingsVm = new SettingsViewModel(_settings, _settingsService, _thumbnailService, GetLibraryStats);
 
         InitializeComponent();
         AppLog.Info($"Startup phase: window XAML loaded in {startupWatch.ElapsedMilliseconds} ms.");
-        LocalizationService.Apply(this, _settings.Language);
+        LocalizationService.LanguageChanged += OnLanguageChanged;
         SettingsPage.DataContext = _settingsVm;
         AboutPage.DataContext = _settingsVm;
         AppLog.Info($"m4xmudovv started (pid {Environment.ProcessId}). Log file: {AppLog.LogPath}");
@@ -127,7 +136,7 @@ public partial class MainWindow : Window
             if (_page == AppPage.Settings) _settingsVm.RefreshStartupState();   // it may have been changed in Task Manager meanwhile
         };
         Deactivated += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); UpdateSnowfallActivity(); };
-        StateChanged += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); UpdateSnowfallActivity(); CaptureWindowBounds(); };
+        StateChanged += (_, _) => { StopHoverPreview(); UpdateBackgroundState(); UpdateSnowfallActivity(); CaptureWindowBounds(); UpdateWindowControlTexts(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) _boundsReady = true; UpdateBackgroundState(); UpdateSnowfallActivity(); };
         LocationChanged += (_, _) => CaptureWindowBounds();
         SizeChanged += (_, _) => CaptureWindowBounds();
@@ -149,6 +158,7 @@ public partial class MainWindow : Window
         _syncing = false;
         UpdateBackgroundState();
         UpdateAutomationTimers();
+        UpdateWindowControlTexts();
         Loaded += MainWindow_OnLoaded;
     }
 
@@ -226,7 +236,7 @@ public partial class MainWindow : Window
         {
             if (_wallpapers.Count == 0)
             {
-                StatusText.Text = "Ready to preview";
+                SetStatus("details.ready");
                 return;
             }
             var startupTimer = System.Diagnostics.Stopwatch.StartNew();
@@ -236,13 +246,13 @@ public partial class MainWindow : Window
             await PrepareLibraryUiAsync();
             await restoreTask;
             AppLog.Info($"Startup phase: library preparation and wallpaper restore completed in {startupTimer.ElapsedMilliseconds} ms.");
-            if (!_lifetime.IsCancellationRequested) StatusText.Text = "Ready to preview";
+            if (!_lifetime.IsCancellationRequested) SetStatus("details.ready");
         }
         catch (OperationCanceledException) { }   // the window is closing
         catch (Exception ex)
         {
             AppLog.Error("Startup preparation failed.", ex);
-            if (!_lifetime.IsCancellationRequested) StatusText.Text = "Some library items could not be prepared; see the log for details.";
+            if (!_lifetime.IsCancellationRequested) SetStatus("status.prepareFailed");
         }
     }
 
@@ -254,7 +264,7 @@ public partial class MainWindow : Window
         if (_libraryUiPrepared || _wallpapers.Count == 0) return;
         _libraryUiPrepared = true;
         RestoreSelection();
-        StatusText.Text = "Preparing wallpaper thumbnails…";
+        SetStatus("status.preparingThumbs");
         // Snapshot: the collection can change (imports) while thumbnails are being prepared.
         await PrepareThumbnailsAsync(_wallpapers.ToList());
         if (_lifetime.IsCancellationRequested) return;
@@ -264,7 +274,12 @@ public partial class MainWindow : Window
 
     private async void ImportMedia_OnClick(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = "Import wallpaper media", Multiselect = true, Filter = "Supported media|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.mp4;*.webm;*.wmv;*.mov;*.mkv;*.html;*.htm|All files|*.*" };
+        var dialog = new OpenFileDialog
+        {
+            Title = LocalizationService.T("dialog.import.title"),
+            Multiselect = true,
+            Filter = LocalizationService.T("dialog.import.filter")
+        };
         if (dialog.ShowDialog(this) != true) return;
         var importedItems = new List<WallpaperItem>();
         var skipped = 0;
@@ -273,22 +288,26 @@ public partial class MainWindow : Window
             if (!_importService.IsSupported(path)) { skipped++; continue; }
             var item = _importService.CreateItem(path);
             // Let the user name it right away (Cancel keeps the file name).
-            var position = dialog.FileNames.Length > 1 ? $" ({importedItems.Count + skipped + 1} of {dialog.FileNames.Length})" : string.Empty;
-            var chosen = AppDialogWindow.Prompt(this, "Name this wallpaper" + position, $"File: {Path.GetFileName(path)}\nCancel keeps the file name.",
-                item.Title, "Import", _ => null);
+            var position = dialog.FileNames.Length > 1
+                ? LocalizationService.F("status.importPosition", importedItems.Count + skipped + 1, dialog.FileNames.Length)
+                : string.Empty;
+            var chosen = AppDialogWindow.Prompt(this, LocalizationService.T("dialog.nameImport.title") + position,
+                LocalizationService.F("dialog.nameImport.message", Path.GetFileName(path)),
+                item.Title, LocalizationService.T("dialog.import.button"), _ => null);
             if (!string.IsNullOrWhiteSpace(chosen)) item.Title = chosen;
             _wallpapers.Add(item);
             importedItems.Add(item);
         }
         SaveLibrary();          // persist the import immediately; thumbnails follow in the background
         RefreshLibraryView();
-        StatusText.Text = "Generating thumbnails…";
+        SetStatus("status.generatingThumbs");
         await PrepareThumbnailsAsync(importedItems);
         var imported = importedItems.Count;
         SaveLibrary();
         if (_selectedWallpaper is null && _wallpapers.Count > 0) SelectWallpaper(_wallpapers[0]);
         UpdateCount();
-        StatusText.Text = skipped == 0 ? $"Imported {imported} media item{(imported == 1 ? "" : "s")}" : $"Imported {imported}; skipped {skipped} unsupported item{(skipped == 1 ? "" : "s")}";
+        if (skipped == 0) SetStatus("status.imported", imported);
+        else SetStatus("status.importedSkipped", imported, skipped);
     }
 
     private async Task PrepareThumbnailsAsync(IReadOnlyList<WallpaperItem> items)
@@ -474,11 +493,59 @@ public partial class MainWindow : Window
         if (item is not null) item.IsActive = true;
     }
 
+    private void SetStatus(string key, params object?[] args)
+    {
+        _statusKey = key;
+        _statusArgs = args;
+        _statusLiteral = null;
+        if (StatusText is not null) StatusText.Text = LocalizationService.F(key, args);
+    }
+
+    private void SetStatusLiteral(string text)
+    {
+        _statusKey = string.Empty;
+        _statusLiteral = text;
+        if (StatusText is not null) StatusText.Text = text;
+    }
+
+    private void RefreshStatus()
+    {
+        if (StatusText is null) return;
+        if (!string.IsNullOrEmpty(_statusKey)) StatusText.Text = LocalizationService.F(_statusKey, _statusArgs);
+        else if (_statusLiteral is not null) StatusText.Text = _statusLiteral;
+    }
+
+    private void UpdateSelectedTypeText()
+    {
+        if (SelectedTypeText is null) return;
+        SelectedTypeText.Text = _selectedWallpaper?.Type switch
+        {
+            WallpaperType.Video => LocalizationService.T("details.type.video"),
+            WallpaperType.Html => LocalizationService.T("details.type.html"),
+            null => string.Empty,
+            _ => LocalizationService.T("details.type.image")
+        };
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        RefreshStatus();
+        UpdateVolumeText();
+        UpdateSelectedTypeText();
+        if (StopResumeLabel is not null)
+            StopResumeLabel.Text = LocalizationService.T(_desktopWallpaperPaused ? "details.resume" : "details.stop");
+        RefreshLibraryView();
+        foreach (var playlist in _playlists) playlist.RaiseContentChanged();
+        _settingsVm.RefreshLocalization();
+        UpdateWindowControlTexts();
+        _trayMenu?.ApplyLanguage();
+    }
+
     private void SelectWallpaper(WallpaperItem item, bool autoPlay = true)
     {
         _selectedWallpaper = item;
         _desktopWallpaperPaused = false;
-        if (StopResumeLabel is not null) StopResumeLabel.Text = "Stop";
+        if (StopResumeLabel is not null) StopResumeLabel.Text = LocalizationService.T("details.stop");
         UpdateDetailsFavoriteGlyph();
         _resumeWhenUnsuspended = false;
         _settings.LastSelectedPath = item.FilePath;
@@ -488,12 +555,7 @@ public partial class MainWindow : Window
         PreviewControls.Visibility = item.Type == WallpaperType.Video ? Visibility.Visible : Visibility.Collapsed;
         DurationText.Text = "—";
         SelectedTitleText.Text = item.Title;
-        SelectedTypeText.Text = item.Type switch
-        {
-            WallpaperType.Video => "LOCAL VIDEO • ready for playback",
-            WallpaperType.Html => "LOCAL HTML • live via WebView2",
-            _ => "LOCAL IMAGE • static preview"
-        };
+        UpdateSelectedTypeText();
         SelectedPathText.Text = item.FilePath;
         PreviewEmptyText.Visibility = Visibility.Collapsed;
         ResolutionText.Text = "—";
@@ -505,7 +567,7 @@ public partial class MainWindow : Window
             PreviewImage.Visibility = Visibility.Visible;
             try
             {
-                if (!File.Exists(item.FilePath)) throw new FileNotFoundException("The image file no longer exists.");
+                if (!File.Exists(item.FilePath)) throw new FileNotFoundException(LocalizationService.T("status.imageMissing"));
                 var (pixelWidth, pixelHeight) = ReadImagePixelSize(item.FilePath);
                 var image = new BitmapImage();
                 image.BeginInit();
@@ -524,7 +586,7 @@ public partial class MainWindow : Window
                     ? $"{pixelWidth} × {pixelHeight}"
                     : $"{image.PixelWidth} × {image.PixelHeight}";
                 FileSizeText.Text = FormatFileSize(item.FilePath);
-                StatusText.Text = $"Previewing {item.Title}";
+                SetStatus("status.previewing", item.Title);
             }
             catch (Exception ex) { ShowPreviewError(ex.Message); }
         }
@@ -533,9 +595,9 @@ public partial class MainWindow : Window
             PreviewImage.Visibility = Visibility.Collapsed;
             PreviewMedia.Visibility = Visibility.Collapsed;
             PreviewEmptyText.Visibility = Visibility.Visible;
-            PreviewEmptyText.Text = "HTML live wallpaper — click Set as Wallpaper to run it via WebView2.";
+            PreviewEmptyText.Text = LocalizationService.T("status.htmlHint");
             FileSizeText.Text = FormatFileSize(item.FilePath);
-            StatusText.Text = $"HTML wallpaper ready: {item.Title}";
+            SetStatus("status.htmlReady", item.Title);
         }
         else
         {
@@ -557,9 +619,9 @@ public partial class MainWindow : Window
                     _resumeWhenUnsuspended = autoPlay;
                 }
                 FileSizeText.Text = FormatFileSize(item.FilePath);
-                StatusText.Text = $"Loading {item.Title}";
+                SetStatus("status.loading", item.Title);
             }
-            catch (Exception ex) { ShowPreviewError($"Unable to open video: {ex.Message}"); }
+            catch (Exception ex) { ShowPreviewError(LocalizationService.F("status.videoOpenFailed", ex.Message)); }
         }
     }
 
@@ -567,7 +629,7 @@ public partial class MainWindow : Window
     {
         if (_selectedWallpaper is null)
         {
-            StatusText.Text = "Select a wallpaper first";
+            SetStatus("status.selectFirst");
             return;
         }
 
@@ -577,42 +639,42 @@ public partial class MainWindow : Window
             {
                 await _wallpaperHost.PauseAsync(_lifetime.Token);
                 _desktopWallpaperPaused = true;
-                StopResumeLabel.Text = "Resume";
-                StatusText.Text = _selectedWallpaper.Type == WallpaperType.Image ? "Static wallpaper is already stopped" : "Desktop wallpaper stopped";
+                StopResumeLabel.Text = LocalizationService.T("details.resume");
+                SetStatus(_selectedWallpaper.Type == WallpaperType.Image ? "status.staticStopped" : "status.desktopStopped");
             }
             else
             {
                 await ApplyWallpaperAsync(_selectedWallpaper, GetApplyOptions(), showFailureDialog: true, applyLockScreen: false);
                 _desktopWallpaperPaused = false;
-                StopResumeLabel.Text = "Stop";
-                StatusText.Text = "Desktop wallpaper resumed";
+                StopResumeLabel.Text = LocalizationService.T("details.stop");
+                SetStatus("status.desktopResumed");
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             AppLog.Error("Stop/Resume failed.", ex);
-            StatusText.Text = "Could not change desktop wallpaper state";
+            SetStatus("status.desktopStateFailed");
         }
     }
 
     private void Play_OnClick(object sender, RoutedEventArgs e)
     {
-        if (_selectedWallpaper is null) { StatusText.Text = "Select a wallpaper before playing"; return; }
-        if (_selectedWallpaper.Type != WallpaperType.Video) { StatusText.Text = "This wallpaper does not have video playback controls"; return; }
-        try { PreviewMedia.Play(); _playbackTimer.Start(); SetPlaying(true); StatusText.Text = $"Playing {_selectedWallpaper.Title}"; } catch (Exception ex) { ShowPreviewError($"Unable to play video: {ex.Message}"); }
+        if (_selectedWallpaper is null) { SetStatus("status.playSelectFirst"); return; }
+        if (_selectedWallpaper.Type != WallpaperType.Video) { SetStatus("status.noVideoControls"); return; }
+        try { PreviewMedia.Play(); _playbackTimer.Start(); SetPlaying(true); SetStatus("status.playing", _selectedWallpaper.Title); } catch (Exception ex) { ShowPreviewError(LocalizationService.F("status.videoError", ex.Message)); }
     }
 
     private void Pause_OnClick(object sender, RoutedEventArgs e)
     {
-        if (_selectedWallpaper?.Type != WallpaperType.Video) { StatusText.Text = "Select a video to pause"; return; }
-        PreviewMedia.Pause(); _playbackTimer.Stop(); SetPlaying(false); StatusText.Text = "Playback paused";
+        if (_selectedWallpaper?.Type != WallpaperType.Video) { SetStatus("status.selectVideoPause"); return; }
+        PreviewMedia.Pause(); _playbackTimer.Stop(); SetPlaying(false); SetStatus("status.paused");
     }
 
     private void Stop_OnClick(object sender, RoutedEventArgs e)
     {
-        if (_selectedWallpaper?.Type != WallpaperType.Video) { StatusText.Text = "Select a video to stop"; return; }
-        StopPreview(true); StatusText.Text = "Playback stopped";
+        if (_selectedWallpaper?.Type != WallpaperType.Video) { SetStatus("status.selectVideoStop"); return; }
+        StopPreview(true); SetStatus("status.stopped");
     }
 
     private void PlayPause_OnClick(object sender, RoutedEventArgs e)
@@ -650,10 +712,13 @@ public partial class MainWindow : Window
             _pendingSeek = null;
             try { PreviewMedia.Position = seek; } catch (InvalidOperationException) { }
         }
-        StatusText.Text = _selectedWallpaper is null ? "Video ready" : (_isPlaying ? $"Playing {_selectedWallpaper.Title}" : $"{_selectedWallpaper.Title} is paused");
+        if (_selectedWallpaper is null) SetStatus("status.videoReady");
+        else if (_isPlaying) SetStatus("status.playing", _selectedWallpaper.Title);
+        else SetStatus("status.videoPaused", _selectedWallpaper.Title);
     }
 
-    private void PreviewMedia_OnMediaFailed(object sender, ExceptionRoutedEventArgs e) => ShowPreviewError($"Video playback failed: {e.ErrorException?.Message ?? "unsupported or unreadable media"}");
+    private void PreviewMedia_OnMediaFailed(object sender, ExceptionRoutedEventArgs e) =>
+        ShowPreviewError(LocalizationService.F("status.videoFailed", e.ErrorException?.Message ?? LocalizationService.T("status.unsupportedMedia")));
 
     private void PreviewMedia_OnMediaEnded(object sender, RoutedEventArgs e)
     {
@@ -663,7 +728,7 @@ public partial class MainWindow : Window
             PreviewMedia.Play();
             return;
         }
-        _playbackTimer.Stop(); SetPlaying(false); TimelineSlider.Value = 0; StatusText.Text = "Playback ended";
+        _playbackTimer.Stop(); SetPlaying(false); TimelineSlider.Value = 0; SetStatus("status.playbackEnded");
     }
 
     private void PlaybackTimer_OnTick(object? sender, EventArgs e)
@@ -692,7 +757,7 @@ public partial class MainWindow : Window
     private void UpdateVolumeText()
     {
         if (VolumeText is null || VolumeSlider is null || PreviewMedia is null) return;
-        VolumeText.Text = PreviewMedia.IsMuted ? "Muted" : $"{Math.Round(VolumeSlider.Value * 100)}%";
+        VolumeText.Text = PreviewMedia.IsMuted ? LocalizationService.T("details.muted") : $"{Math.Round(VolumeSlider.Value * 100)}%";
     }
 
     private void Speed_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -776,7 +841,7 @@ public partial class MainWindow : Window
     {
         if (_selectedWallpaper is null)
         {
-            StatusText.Text = "Select a wallpaper before applying";
+            SetStatus("status.applySelectFirst");
             return;
         }
 
@@ -784,12 +849,12 @@ public partial class MainWindow : Window
         var options = GetApplyOptions();
         AppLog.Info($"Set as Wallpaper clicked: title='{item.Title}' type={item.Type} path='{item.FilePath}' fit={options.FitMode} speed={options.SpeedRatio}x");
         ApplyButton.IsEnabled = false;
-        StatusText.Text = item.Type switch
+        SetStatus(item.Type switch
         {
-            WallpaperType.Video => $"Starting video wallpaper “{item.Title}”…",
-            WallpaperType.Html => $"Starting HTML wallpaper “{item.Title}”…",
-            _ => $"Setting “{item.Title}” as the desktop wallpaper…"
-        };
+            WallpaperType.Video => "status.startingVideo",
+            WallpaperType.Html => "status.startingHtml",
+            _ => "status.startingImage"
+        }, item.Title);
 
         await ApplyWallpaperAsync(item, options, showFailureDialog: true);
     }
@@ -809,18 +874,18 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Error("Unhandled exception while applying the wallpaper.", ex);
-            result = WallpaperApplyResult.FailWithLog($"Unexpected error while applying the wallpaper: {ex.Message}");
+            result = WallpaperApplyResult.FailWithLog(LocalizationService.F("status.applyUnexpected", ex.Message));
         }
 
         ApplyButton.IsEnabled = true;
         AppLog.Info($"Apply finished: success={result.Success}");
         // Status line: first line only (the dialog carries the full details for failures).
-        StatusText.Text = result.Success ? result.Message : "Wallpaper not applied: " + result.Message.Split('\n')[0];
+        SetStatusLiteral(result.Success ? result.Message : LocalizationService.F("status.notApplied", result.Message.Split('\n')[0]));
         if (result.Success)
         {
             // Persist only after DesktopWallpaper/LibVLC verification has reported success.
             _desktopWallpaperPaused = false;
-            if (StopResumeLabel is not null) StopResumeLabel.Text = "Stop";
+            if (StopResumeLabel is not null) StopResumeLabel.Text = LocalizationService.T("details.stop");
             _settings.LastAppliedWallpaperPath = item.FilePath;
             _settings.LastAppliedFitMode = options.FitMode.ToString();
             _settings.LastAppliedSpeed = options.SpeedRatio;
@@ -832,12 +897,12 @@ public partial class MainWindow : Window
             if (applyLockScreen && _settings.ApplyToLockScreen)
             {
                 var lockResult = await ApplyItemToLockScreenAsync(item);
-                if (!lockResult.Success) StatusText.Text = result.Message + " Lock screen: " + lockResult.Message;
+                if (!lockResult.Success) SetStatusLiteral(result.Message + " " + LocalizationService.F("status.lockScreenPrefix", lockResult.Message));
             }
             return true;
         }
         else if (showFailureDialog)
-            MessageBox.Show(this, result.Message, "Set as Wallpaper — not applied", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, result.Message, LocalizationService.T("dialog.applyFailed.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
 
         return false;
     }
@@ -858,7 +923,7 @@ public partial class MainWindow : Window
         {
             var fit = WallpaperApplyOptions.ParseFitMode(_settings.LastAppliedFitMode);
             var options = new WallpaperApplyOptions(fit, _settings.LastAppliedSpeed, 0);
-            StatusText.Text = $"Restoring wallpaper “{item.Title}”…";
+            SetStatus("status.restoring", item.Title);
             AppLog.Info($"Restoring last applied wallpaper (attempt {attempt}/{attempts}): '{item.FilePath}' fit={fit} speed={options.SpeedRatio}x startup={_startedFromWindows}");
             if (await ApplyWallpaperAsync(item, options, showFailureDialog: false, applyLockScreen: false))
             {
@@ -884,14 +949,14 @@ public partial class MainWindow : Window
         EmptyStatePanel.Visibility = visibleCount == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_wallpapers.Count == 0)
         {
-            EmptyStateTitleText.Text = "Your library is empty";
-            EmptyStateMessageText.Text = "Import an image or video to start building your wallpaper library.";
-            StatusText.Text = "Your library is empty";
+            EmptyStateTitleText.Text = LocalizationService.T("library.empty.title");
+            EmptyStateMessageText.Text = LocalizationService.T("library.empty.body");
+            SetStatus("library.empty.title");
         }
         else if (visibleCount == 0)
         {
-            EmptyStateTitleText.Text = "No wallpapers found";
-            EmptyStateMessageText.Text = "Try a different search term or import another wallpaper.";
+            EmptyStateTitleText.Text = LocalizationService.T("library.noResults.title");
+            EmptyStateMessageText.Text = LocalizationService.T("library.noResults.body");
         }
     }
     // ======================================================================================
@@ -1016,7 +1081,7 @@ public partial class MainWindow : Window
         {
             AppLog.Info("Gaming mode: fullscreen application detected; pausing wallpaper playback.");
             await _wallpaperHost.PauseAsync();
-            StatusText.Text = "Gaming mode: wallpaper playback paused";
+            SetStatus("status.gamingPaused");
         }
         else if (_settings.GamingModeRestoreWallpaper && _selectedWallpaper is not null)
         {
@@ -1056,7 +1121,7 @@ public partial class MainWindow : Window
                 _themeService.Apply(_settings.Theme);
                 break;
             case nameof(AppSettings.Language):
-                LocalizationService.Apply(this, _settings.Language);
+                LocalizationService.SetLanguage(_settings.Language);
                 break;
             case nameof(AppSettings.SnowEffectEnabled):
                 ConfigureSnowEffect(_settings.SnowEffectEnabled);
@@ -1182,7 +1247,7 @@ public partial class MainWindow : Window
     private async Task<(bool Success, string Message)> ApplyItemToLockScreenAsync(WallpaperItem item)
     {
         if (item.Type == WallpaperType.Html)
-            return (false, "HTML wallpapers are live desktop backgrounds and cannot be used as a static lock-screen image.");
+            return (false, LocalizationService.T("status.lockScreenHtml"));
 
         string? source = item.FilePath;
         if (item.Type == WallpaperType.Video)
@@ -1196,7 +1261,7 @@ public partial class MainWindow : Window
                     await EnsureThumbnailAsync(item, _lifetime.Token);
                 source = File.Exists(item.PreviewPath) ? item.PreviewPath : null;
             }
-            if (source is null) return (false, "A still frame of the video could not be captured.");
+            if (source is null) return (false, LocalizationService.T("status.lockScreenFrameFailed"));
         }
 
         var result = await LockScreenWallpaperService.ApplyAsync(source);
@@ -1214,10 +1279,10 @@ public partial class MainWindow : Window
     {
         if (!enabled)
         {
-            if (!_settings.LockScreenPolicyApplied) { StatusText.Text = "Lock-screen wallpaper turned off."; return; }
+            if (!_settings.LockScreenPolicyApplied) { SetStatus("status.lockScreenOff"); return; }
             var cleared = await LockScreenWallpaperService.ClearPolicyAsync();
             if (cleared.Success) { _settings.LockScreenPolicyApplied = false; _settingsService.ScheduleSave(); }
-            StatusText.Text = cleared.Message;
+            SetStatusLiteral(cleared.Message);
             return;
         }
 
@@ -1228,17 +1293,17 @@ public partial class MainWindow : Window
         item ??= _selectedWallpaper;
         if (item is null)
         {
-            StatusText.Text = "Select a wallpaper first, then turn on lock-screen wallpaper.";
+            SetStatus("status.lockScreenSelectFirst");
             return;
         }
 
-        StatusText.Text = "Setting the lock screen…";
+        SetStatus("status.lockScreenSetting");
         var result = await ApplyItemToLockScreenAsync(item);
-        StatusText.Text = result.Message;
+        SetStatusLiteral(result.Message);
         if (!result.Success)
         {
             AppLog.Warn("Lock-screen setting was enabled but application failed: " + result.Message);
-            MessageBox.Show(this, result.Message, "Lock screen — not applied", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, result.Message, LocalizationService.T("dialog.lockScreenFailed.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -1286,13 +1351,13 @@ public partial class MainWindow : Window
     {
         _thumbnailService.Quality = _settings.ThumbnailQuality;
         StopHoverPreview();
-        StatusText.Text = "Rebuilding thumbnails…";
+        SetStatus("status.rebuildingThumbs");
         await PrepareThumbnailsAsync(_wallpapers.ToList());
         if (_lifetime.IsCancellationRequested) return;
         await Task.Run(_thumbnailService.PurgeOtherQualities);   // drop the previous quality's files off the UI thread
         SaveLibrary();
         _settingsVm.RefreshCache();
-        StatusText.Text = "Thumbnails updated";
+        SetStatus("status.thumbsUpdated");
     }
 
     // ======================================================================================
@@ -1413,8 +1478,8 @@ public partial class MainWindow : Window
     {
         const string to = "sanjarplus14@gmail.com";
         var version = _settingsVm.VersionText;
-        var subject = $"m4xmudovv support (v{version})";
-        var body = $"Hello,\n\n\n\n---\nm4xmudovv {version}\nWindows {Environment.OSVersion.Version}";
+        var subject = LocalizationService.F("support.email.subject", version);
+        var body = LocalizationService.F("support.email.body", version, Environment.OSVersion.Version);
         var gmail = $"https://mail.google.com/mail/?view=cm&fs=1&to={Uri.EscapeDataString(to)}" +
                     $"&su={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
         try
@@ -1429,7 +1494,7 @@ public partial class MainWindow : Window
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
                     $"mailto:{to}?subject={Uri.EscapeDataString(subject)}") { UseShellExecute = true });
             }
-            catch (Exception) { StatusText.Text = "Could not open the mail window."; }
+            catch (Exception) { SetStatus("status.mailOpenFailed"); }
         }
     }
 
@@ -1442,7 +1507,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("Could not open the Telegram channel in the browser.", ex);
-            StatusText.Text = "Could not open Telegram in the browser.";
+            SetStatus("status.telegramOpenFailed");
         }
     }
 
@@ -1453,12 +1518,13 @@ public partial class MainWindow : Window
         if (_trayMenu is not null) { _trayMenu.CloseMenu(); _trayMenu = null; return; }
         if (Views.TrayMenuWindow.JustClosed) return;   // this very click just closed the menu
 
-        var status = _wallpaperHost.IsVideoWallpaperRunning ? "Live wallpaper is playing" : "Live wallpapers";
+        var statusKey = _wallpaperHost.IsVideoWallpaperRunning ? "tray.status.playing" : "tray.status.live";
         var menu = new Views.TrayMenuWindow(
             open: ShowFromTray,
             settings: () => { ShowFromTray(); ShowSettingsPage(); },
             exit: ExitApplication,
-            statusText: status);
+            statusKey: statusKey,
+            statusText: LocalizationService.T(statusKey));
         _trayMenu = menu;
         menu.Closed += (_, _) => { if (ReferenceEquals(_trayMenu, menu)) _trayMenu = null; };
         menu.ShowNear(x, y);
@@ -1520,6 +1586,7 @@ public partial class MainWindow : Window
         _snowflakes.Clear();
         _lifetime.Cancel();
         SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
+        LocalizationService.LanguageChanged -= OnLanguageChanged;
         _wallpaperHost.Shutdown();
         _tray.Dispose();
         _settingsService.Flush();
@@ -1534,12 +1601,30 @@ public partial class MainWindow : Window
             if (e.Reason == SessionSwitchReason.SessionLock)
             {
                 _wallpaperHost.UpdateVideoOptions(GetApplyOptions() with { Volume = 0 });
-                AppLog.Info("Windows session locked: desktop wallpaper audio muted.");
+                // Nobody sees the screen while it is locked: stop decoding instead of burning CPU/GPU/battery.
+                if (!_desktopWallpaperPaused && _wallpaperHost.PauseVideoForSessionLock())
+                {
+                    _videoPausedForSessionLock = true;
+                    AppLog.Info("Windows session locked: desktop wallpaper muted and decoding paused.");
+                }
+                else
+                {
+                    AppLog.Info("Windows session locked: desktop wallpaper audio muted.");
+                }
             }
             else
             {
                 _wallpaperHost.UpdateVideoOptions(GetApplyOptions());
-                AppLog.Info("Windows session unlocked: desktop wallpaper audio restored from Settings.");
+                if (_videoPausedForSessionLock)
+                {
+                    _videoPausedForSessionLock = false;
+                    _wallpaperHost.ResumeVideoForSessionUnlock();
+                    AppLog.Info("Windows session unlocked: desktop wallpaper decoding and audio restored.");
+                }
+                else
+                {
+                    AppLog.Info("Windows session unlocked: desktop wallpaper audio restored from Settings.");
+                }
             }
         }));
     }
@@ -1577,6 +1662,20 @@ public partial class MainWindow : Window
         _settings.WindowHeight = bounds.Height;
         _settings.WindowMaximized = WindowState == WindowState.Maximized;
         _settingsService.ScheduleSave();
+    }
+
+    /// <summary>Maximize and Restore are the same button: keep its glyph, tooltip and accessibility name in sync.</summary>
+    private void UpdateWindowControlTexts()
+    {
+        if (MaximizeButton is null) return;
+        var maximized = WindowState == WindowState.Maximized;
+        var key = maximized ? "window.restore" : "window.maximize";
+        var text = LocalizationService.T(key);
+        MaximizeButton.Content = glyph(maximized);
+        MaximizeButton.ToolTip = text;
+        AutomationProperties.SetName(MaximizeButton, text);
+
+        static string glyph(bool maximized) => maximized ? "\uE923" : "\uE922";
     }
 
     private void TitleBar_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e) { if (e.ClickCount == 2) Maximize_OnClick(sender, e); else DragMove(); }

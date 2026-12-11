@@ -171,7 +171,7 @@ internal static class DesktopWallpaperApi
                     queried++;
                     AppLog.Info($"Verify: monitor '{id}' reports wallpaper '{actual}'");
                     if (!string.Equals(Normalize(actual), expected, StringComparison.OrdinalIgnoreCase))
-                        problems.Add($"monitor '{id}' reports '{actual}'");
+                        problems.Add(LocalizationService.F("verify.monitorReports", id, actual));
                 }
                 catch (COMException ex)
                 {
@@ -179,14 +179,14 @@ internal static class DesktopWallpaperApi
                 }
             }
 
-            if (queried == 0) return new WallpaperVerification(false, false, "no attached monitor could be queried");
+            if (queried == 0) return new WallpaperVerification(false, false, LocalizationService.T("verify.noMonitor"));
 
             var position = api.GetPosition();
             AppLog.Info($"Verify: position reports {position}, requested {ToPosition(fit)}");
-            if (position != ToPosition(fit)) problems.Add($"position is {position} instead of {ToPosition(fit)}");
+            if (position != ToPosition(fit)) problems.Add(LocalizationService.F("verify.position", position, ToPosition(fit)));
 
             return problems.Count == 0
-                ? new WallpaperVerification(true, true, $"confirmed by Windows on {queried} monitor(s)")
+                ? new WallpaperVerification(true, true, LocalizationService.F("verify.confirmed", queried))
                 : new WallpaperVerification(true, false, string.Join("; ", problems));
         }
         catch (Exception ex)
@@ -217,7 +217,7 @@ internal static class DesktopWallpaperApi
             }
         }
         if (!NativeMethods.SystemParametersInfo(NativeMethods.SPI_SETDESKWALLPAPER, 0, path, NativeMethods.SPIF_UPDATEINIFILE | NativeMethods.SPIF_SENDCHANGE))
-            throw new InvalidOperationException($"SystemParametersInfo failed (Win32 error {Marshal.GetLastWin32Error()}).");
+            throw new InvalidOperationException(LocalizationService.F("service.spiFailed", Marshal.GetLastWin32Error()));
     }
 
     /// <summary>

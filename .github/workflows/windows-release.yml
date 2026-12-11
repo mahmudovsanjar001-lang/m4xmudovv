@@ -32,6 +32,10 @@ jobs:
         shell: pwsh
         run: python tests/performance_tests.py
 
+      - name: Run localization and first-run tests
+        shell: pwsh
+        run: python tests/localization_tests.py
+
       - name: Restore
         run: dotnet restore src/m4xmudovv/m4xmudovv.csproj -r win-x64
 
@@ -78,6 +82,15 @@ jobs:
             Wallpapers are imported from the user's own image/video files after installation.
 
             Linux users: download m4xmudovv-linux-x64.tar.gz, extract it and run ./m4xmudovv-linux-x64/m4xmudovv.Linux.
+
+            What's new in v3.3.6:
+            - English, Uzbek and Russian now cover the whole Windows app - every page, dialog, tray menu and error message - and switch instantly without a restart. The Linux shell keeps its English interface.
+            - Glass Effect leftovers removed from Settings and the services; the app is a wallpaper manager only.
+            - A locked Windows session pauses video-wallpaper decoding (invisible screen) and resumes on unlock, lowering CPU/GPU while away.
+            - All monitors' HTML wallpapers share one WebView2 browser process, released when the wallpaper is stopped.
+            - Fresh installs enable the safe General options once (start in tray, minimize on close, remember bounds, restore state, snow effect); an existing settings.json is never overwritten.
+            - Window controls have localized tooltips, and Maximize becomes Restore with the matching glyph.
+            - Lock-screen wallpaper still needs the Windows lock-screen API; unsupported editions are reported honestly.
 
             What's new in v3.3.5:
             - Performance pass with no UI or behaviour changes.

@@ -21,7 +21,11 @@ def test_stop_resume_and_languages():
     code = (SRC / "MainWindow.xaml.cs").read_text(encoding="utf-8")
     settings = (CORE / "Services/AppSettings.cs").read_text(encoding="utf-8")
     assert "StopResume_OnClick" in xaml and "StopResume_OnClick" in code
-    assert "AppLanguage" in settings and "English" in xaml and "Uzbek" in xaml and "Russian" in xaml
+    # v3.3.6 replaced the hardcoded language names with the shared three-language catalog.
+    assert "AppLanguage" in settings
+    assert "LanguageIndex" in xaml
+    for key in ("L.language.en", "L.language.uz", "L.language.ru"):
+        assert key in xaml, key
 
 if __name__ == "__main__":
     test_widgets_removed(); test_stop_resume_and_languages(); print("widget/language contract tests passed")

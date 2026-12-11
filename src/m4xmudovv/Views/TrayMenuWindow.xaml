@@ -59,7 +59,7 @@
                 </Border>
                 <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="m4xmudovv" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
-                    <TextBlock x:Name="StatusLine" Text="Live wallpapers" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                    <TextBlock x:Name="StatusLine" Text="{DynamicResource L.tray.status.live}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Grid>
             <Border Height="1" Margin="4,0,4,6" Background="{DynamicResource DividerBrush}" />
@@ -68,14 +68,14 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <TextBlock Text="&#xE8A7;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="Open m4xmudovv" FontSize="13.5" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource L.tray.open}" FontSize="13.5" VerticalAlignment="Center" />
                 </Grid>
             </Button>
             <Button x:Name="SettingsButton" Style="{StaticResource TrayItem}" Click="SettingsButton_OnClick">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="Settings" FontSize="13.5" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource L.nav.settings}" FontSize="13.5" VerticalAlignment="Center" />
                 </Grid>
             </Button>
             <Border Height="1" Margin="4,6,4,6" Background="{DynamicResource DividerBrush}" />
@@ -83,7 +83,7 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <TextBlock Text="&#xE7E8;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="Exit" FontSize="13.5" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource L.tray.exit}" FontSize="13.5" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
                 </Grid>
             </Button>
         </StackPanel>

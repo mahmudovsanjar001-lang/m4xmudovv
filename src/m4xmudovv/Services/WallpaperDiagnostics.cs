@@ -67,12 +67,12 @@ internal static class WallpaperDiagnostics
                 using (var activeDesktop = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Policies\ActiveDesktop"))
                 {
                     if (activeDesktop?.GetValue("NoChangingWallPaper") is int blocked && blocked == 1)
-                        return $"Windows policy ({hive.Name}\\...\\Policies\\ActiveDesktop\\NoChangingWallPaper) prevents changing the desktop wallpaper.";
+                        return LocalizationService.F("policy.noChange", $"{hive.Name}\\...\\Policies\\ActiveDesktop\\NoChangingWallPaper");
                 }
                 using (var system = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Policies\System"))
                 {
                     if (system?.GetValue("Wallpaper") is string forced && !string.IsNullOrWhiteSpace(forced))
-                        return $"Windows policy forces the desktop wallpaper to '{forced}' ({hive.Name}\\...\\Policies\\System\\Wallpaper).";
+                        return LocalizationService.F("policy.forced", forced, $"{hive.Name}\\...\\Policies\\System\\Wallpaper");
                 }
             }
         }
@@ -88,8 +88,8 @@ internal static class WallpaperDiagnostics
             var info = new FileInfo(path);
             AppLog.Info($"File check: path='{path}' length={path.Length} rooted={Path.IsPathRooted(path)} exists={info.Exists}" +
                         (info.Exists ? $" size={info.Length} attributes={info.Attributes}" : string.Empty));
-            if (!Path.IsPathRooted(path)) return "the stored path is not an absolute path";
-            if (!info.Exists) return "the file does not exist any more (moved, renamed, deleted or on a disconnected drive)";
+            if (!Path.IsPathRooted(path)) return LocalizationService.T("file.notAbsolute");
+            if (!info.Exists) return LocalizationService.T("file.missing");
             if (IsCloudPlaceholder(info.Attributes))
                 AppLog.Warn("The file is a cloud-only placeholder (for example OneDrive); reading it will trigger a download.");
 
@@ -100,17 +100,17 @@ internal static class WallpaperDiagnostics
         catch (UnauthorizedAccessException ex)
         {
             AppLog.Error("File check failed: access denied.", ex);
-            return "access to the file was denied (check the file permissions)";
+            return LocalizationService.T("file.denied");
         }
         catch (IOException ex)
         {
             AppLog.Error("File check failed.", ex);
-            return "the file could not be read: " + ex.Message;
+            return LocalizationService.F("file.unreadable", ex.Message);
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
         {
             AppLog.Error("File check failed: invalid path.", ex);
-            return "the stored path is invalid: " + ex.Message;
+            return LocalizationService.F("file.invalidPath", ex.Message);
         }
     }
 }

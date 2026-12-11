@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using m4xmudovv.Models;
+using m4xmudovv.Services;
 using m4xmudovv.Views;
 
 namespace m4xmudovv;
@@ -32,7 +33,8 @@ public partial class MainWindow
     private Point _playlistDragStart;
 
     private static Visibility Vis(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
-    private static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+    private static string Count(int count, string oneKey, string manyKey) =>
+        count == 1 ? LocalizationService.T(oneKey) : LocalizationService.F(manyKey, count);
     private static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     // ======================================================================================
@@ -91,16 +93,18 @@ public partial class MainWindow
         if (ItemCountText is null) return;
         ItemCountText.Text = _page switch
         {
-            AppPage.Favorites => Plural(_wallpapers.Count(w => w.IsFavorite), "favorite"),
-            AppPage.Playlists => _openPlaylist is null ? Plural(_playlists.Count, "playlist") : Plural(_playlistWallpapers.Count, "wallpaper"),
-            _ => Plural(WallpaperItems?.Items.Count ?? _wallpapers.Count, "wallpaper")
+            AppPage.Favorites => Count(_wallpapers.Count(w => w.IsFavorite), "noun.favorite.one", "noun.favorite.many"),
+            AppPage.Playlists => _openPlaylist is null
+                ? Count(_playlists.Count, "noun.playlist.one", "noun.playlist.many")
+                : Count(_playlistWallpapers.Count, "noun.wallpaper.one", "noun.wallpaper.many"),
+            _ => Count(WallpaperItems?.Items.Count ?? _wallpapers.Count, "noun.wallpaper.one", "noun.wallpaper.many")
         };
     }
 
     private void SaveLibrary()
     {
         if (!_libraryStore.Save(_wallpapers, _playlists))
-            StatusText.Text = "Warning: the library could not be saved to disk";
+            SetStatus("status.librarySaveFailed");
     }
 
     /// <summary>Loads the playlists that were saved next to the wallpapers (called from LoadLibrary).</summary>
@@ -149,7 +153,7 @@ public partial class MainWindow
         UpdateFavoritesPageState();
         UpdateDetailsFavoriteGlyph();
         UpdateItemCountText();
-        StatusText.Text = item.IsFavorite ? $"Added “{item.Title}” to Favorites" : $"Removed “{item.Title}” from Favorites";
+        SetStatus(item.IsFavorite ? "status.favAdded" : "status.favRemoved", item.Title);
     }
 
     private void RefreshFavoritesView()
@@ -169,8 +173,8 @@ public partial class MainWindow
         if (FavoritesPage is null || _favoritesDirty) return;
         FavoritesEmptyPanel.Visibility = Vis(_favorites.Count == 0);
         FavoritesSubtitleText.Text = _favorites.Count == 0
-            ? "Wallpapers you marked as favorites."
-            : $"{Plural(_favorites.Count, "wallpaper")} you marked as favorites.";
+            ? LocalizationService.T("favorites.subtitle")
+            : LocalizationService.F("status.favoritesSubtitleCount", _favorites.Count);
     }
 
     private void UpdateDetailsFavoriteGlyph()
@@ -184,7 +188,7 @@ public partial class MainWindow
     {
         if (_selectedWallpaper is null)
         {
-            StatusText.Text = "Select a wallpaper first";
+            SetStatus("status.selectFirst");
             return;
         }
         ToggleFavorite(_selectedWallpaper);
@@ -194,7 +198,7 @@ public partial class MainWindow
     {
         if (_selectedWallpaper is null)
         {
-            StatusText.Text = "Select a wallpaper first";
+            SetStatus("status.selectFirst");
             return;
         }
         ShowWallpaperMenu(_selectedWallpaper, DetailsMoreButton);
@@ -214,33 +218,33 @@ public partial class MainWindow
     {
         StopHoverPreview();
         var menu = NewMenu(target);
-        menu.Items.Add(NewMenuItem("Rename", "\uE70F", () => RenameWallpaper(item)));
-        menu.Items.Add(NewMenuItem(item.IsFavorite ? "Remove from Favorites" : "Add to Favorites",
+        menu.Items.Add(NewMenuItem(LocalizationService.T("common.rename"), "\uE70F", () => RenameWallpaper(item)));
+        menu.Items.Add(NewMenuItem(LocalizationService.T(item.IsFavorite ? "menu.removeFavorite" : "menu.addFavorite"),
                                    item.IsFavorite ? "\uEB52" : "\uEB51", () => ToggleFavorite(item)));
-        menu.Items.Add(NewMenuItem("Add to Playlist", "\uE710", () => AddToPlaylist(item)));
+        menu.Items.Add(NewMenuItem(LocalizationService.T("menu.addPlaylist"), "\uE710", () => AddToPlaylist(item)));
         if (_openPlaylist?.Contains(item.FilePath) == true)
         {
             var index = _openPlaylist.Items.FindIndex(path => SamePath(path, item.FilePath));
-            var up = NewMenuItem("Move Up", "\uE74A", () => MovePlaylistItem(item, -1));
-            var down = NewMenuItem("Move Down", "\uE74B", () => MovePlaylistItem(item, 1));
+            var up = NewMenuItem(LocalizationService.T("menu.moveUp"), "\uE74A", () => MovePlaylistItem(item, -1));
+            var down = NewMenuItem(LocalizationService.T("menu.moveDown"), "\uE74B", () => MovePlaylistItem(item, 1));
             up.IsEnabled = index > 0;
             down.IsEnabled = index >= 0 && index < _openPlaylist.Items.Count - 1;
             menu.Items.Add(up);
             menu.Items.Add(down);
         }
-        menu.Items.Add(NewMenuItem("Delete", "\uE74D", () => DeleteWallpaper(item), danger: true));
+        menu.Items.Add(NewMenuItem(LocalizationService.T("common.delete"), "\uE74D", () => DeleteWallpaper(item), danger: true));
         menu.IsOpen = true;
     }
 
     private void RenameWallpaper(WallpaperItem item)
     {
-        var name = AppDialogWindow.Prompt(this, "Rename wallpaper", "Enter a new name. The file itself is not changed.", item.Title, "Rename",
-            _ => null);
+        var name = AppDialogWindow.Prompt(this, LocalizationService.T("dialog.renameWallpaper.title"),
+            LocalizationService.T("dialog.renameWallpaper.message"), item.Title, LocalizationService.T("common.rename"), _ => null);
         if (name is null || name == item.Title) return;
         item.Title = name;
         if (ReferenceEquals(item, _selectedWallpaper)) SelectedTitleText.Text = name;
         SaveLibrary();
-        StatusText.Text = $"Renamed to “{name}”";
+        SetStatus("status.renamed", name);
     }
 
     private ContextMenu NewMenu(FrameworkElement target) => new()
@@ -278,11 +282,11 @@ public partial class MainWindow
             IsChecked = playlist.Contains(item.FilePath)
         }));
         var message = _playlists.Count == 0
-            ? $"You have no playlists yet. Create one to add “{item.Title}” to it."
-            : $"Switch on the playlists “{item.Title}” should be in. Switching one off removes it from that playlist.";
+            ? LocalizationService.F("dialog.addPlaylist.empty", item.Title)
+            : LocalizationService.F("dialog.addPlaylist.message", item.Title);
 
-        var saved = AppDialogWindow.Choose(this, "Add to Playlist", message, choices,
-            owner => CreatePlaylistChoice(owner, choices), "Save");
+        var saved = AppDialogWindow.Choose(this, LocalizationService.T("dialog.addPlaylist.title"), message, choices,
+            owner => CreatePlaylistChoice(owner, choices), LocalizationService.T("common.save"));
         if (!saved) return;
 
         int added = 0, removed = 0;
@@ -313,20 +317,23 @@ public partial class MainWindow
 
         SaveLibrary();
         AfterPlaylistsChanged();
-        StatusText.Text = (added, removed) switch
+        switch (added, removed)
         {
-            (0, 0) => "No changes to playlists",
-            (_, 0) => $"Added “{item.Title}” to {Plural(added, "playlist")}",
-            (0, _) => $"Removed “{item.Title}” from {Plural(removed, "playlist")}",
-            _ => $"Updated playlists for “{item.Title}”"
-        };
+            case (0, 0): SetStatus("status.playlistNoChanges"); break;
+            case (_, 0): SetStatusLiteral(LocalizationService.F("status.playlistAdded",
+                item.Title, Count(added, "noun.playlist.one", "noun.playlist.many"))); break;
+            case (0, _): SetStatusLiteral(LocalizationService.F("status.playlistRemoved",
+                item.Title, Count(removed, "noun.playlist.one", "noun.playlist.many"))); break;
+            default: SetStatus("status.playlistUpdated", item.Title); break;
+        }
     }
 
     private DialogChoice? CreatePlaylistChoice(Window owner, ObservableCollection<DialogChoice> choices)
     {
-        var name = AppDialogWindow.Prompt(owner, "New playlist", "Give the playlist a name.", string.Empty, "Create",
+        var name = AppDialogWindow.Prompt(owner, LocalizationService.T("dialog.newPlaylist.title"),
+            LocalizationService.T("dialog.newPlaylist.message"), string.Empty, LocalizationService.T("common.create"),
             text => ValidatePlaylistName(text, null, choices.Select(c => c.Name)));
-        return name is null ? null : new DialogChoice { Name = name, Detail = "New playlist" };
+        return name is null ? null : new DialogChoice { Name = name, Detail = LocalizationService.T("dialog.newPlaylist.title") };
     }
 
     // ---------------- Delete ----------------
@@ -334,11 +341,15 @@ public partial class MainWindow
     private void DeleteWallpaper(WallpaperItem item)
     {
         var inPlaylists = _playlists.Count(playlist => playlist.Contains(item.FilePath));
-        var scope = item.IsFavorite || inPlaylists > 0
-            ? $" It will also be removed from {(item.IsFavorite ? "Favorites" : string.Empty)}{(item.IsFavorite && inPlaylists > 0 ? " and " : string.Empty)}{(inPlaylists > 0 ? Plural(inPlaylists, "playlist") : string.Empty)}."
-            : string.Empty;
-        var message = $"“{item.Title}” will be removed from your m4xmudovv library.{scope}\n\nThe original file on your disk is not deleted.";
-        if (!AppDialogWindow.Confirm(this, "Delete wallpaper?", message, "Delete")) return;
+        var parts = new List<string>();
+        if (item.IsFavorite) parts.Add(LocalizationService.T("dialog.deleteWallpaper.favoriteScope"));
+        if (inPlaylists > 0) parts.Add(LocalizationService.T("dialog.deleteWallpaper.playlistScope"));
+        var scope = parts.Count == 0
+            ? string.Empty
+            : " " + string.Join(LocalizationService.T("dialog.deleteWallpaper.scopeJoin"), parts);
+        var message = LocalizationService.F("dialog.deleteWallpaper.message", item.Title, scope);
+        if (!AppDialogWindow.Confirm(this, LocalizationService.T("dialog.deleteWallpaper.title"), message,
+            LocalizationService.T("common.delete"))) return;
 
         StopHoverPreview();
         var wasSelected = ReferenceEquals(_selectedWallpaper, item);
@@ -363,7 +374,7 @@ public partial class MainWindow
         UpdateFavoritesPageState();
         AfterPlaylistsChanged();
         UpdateItemCountText();
-        StatusText.Text = $"Removed “{item.Title}” from the library";
+        SetStatus("status.removedLibrary", item.Title);
     }
 
     /// <summary>Back to the "nothing selected" state of the details panel.</summary>
@@ -379,10 +390,10 @@ public partial class MainWindow
         PreviewMedia.Visibility = Visibility.Collapsed;
         PreviewImage.Visibility = Visibility.Collapsed;
         PreviewControls.Visibility = Visibility.Collapsed;
-        PreviewEmptyText.Text = "Select a wallpaper to preview";
+        PreviewEmptyText.Text = LocalizationService.T("details.previewEmpty");
         PreviewEmptyText.Visibility = Visibility.Visible;
-        SelectedTitleText.Text = "No wallpaper selected";
-        SelectedTypeText.Text = "Import a wallpaper to begin";
+        SelectedTitleText.Text = LocalizationService.T("details.noSelection");
+        SelectedTypeText.Text = LocalizationService.T("details.importToBegin");
         SelectedPathText.Text = "—";
         ResolutionText.Text = "—";
         DurationText.Text = "—";
@@ -418,7 +429,9 @@ public partial class MainWindow
         else
         {
             PlaylistsEmptyPanel.Visibility = Vis(_playlists.Count == 0);
-            PlaylistsSubtitleText.Text = _playlists.Count == 0 ? "Collections of your wallpapers." : $"{Plural(_playlists.Count, "playlist")} of your wallpapers.";
+            PlaylistsSubtitleText.Text = _playlists.Count == 0
+                ? LocalizationService.T("playlists.subtitle")
+                : LocalizationService.F("status.playlistsSubtitleCount", _playlists.Count);
         }
         UpdateItemCountText();
     }
@@ -445,7 +458,7 @@ public partial class MainWindow
         SavePlaylistOrder(_openPlaylist);
         SaveLibrary();
         RebuildOpenPlaylist();
-        StatusText.Text = $"Moved “{item.Title}” { (offset < 0 ? "up" : "down") }";
+        SetStatus(offset < 0 ? "status.movedUp" : "status.movedDown", item.Title);
     }
 
     private static T? FindDataContext<T>(DependencyObject? source) where T : class
@@ -502,7 +515,7 @@ public partial class MainWindow
         SavePlaylistOrder(_openPlaylist);
         SaveLibrary();
         RebuildOpenPlaylist();
-        StatusText.Text = $"Moved “{source.Title}” in the playlist";
+        SetStatus("status.movedInPlaylist", source.Title);
         e.Handled = true;
     }
 
@@ -559,22 +572,23 @@ public partial class MainWindow
     {
         if (sender is not Button { DataContext: Playlist playlist } button) return;
         var menu = NewMenu(button);
-        menu.Items.Add(NewMenuItem("Open", "\uE8A7", () => OpenPlaylist(playlist)));
-        menu.Items.Add(NewMenuItem("Rename", "\uE70F", () => RenamePlaylist(playlist)));
-        menu.Items.Add(NewMenuItem("Delete", "\uE74D", () => DeletePlaylist(playlist), danger: true));
+        menu.Items.Add(NewMenuItem(LocalizationService.T("playlists.open"), "\uE8A7", () => OpenPlaylist(playlist)));
+        menu.Items.Add(NewMenuItem(LocalizationService.T("common.rename"), "\uE70F", () => RenamePlaylist(playlist)));
+        menu.Items.Add(NewMenuItem(LocalizationService.T("common.delete"), "\uE74D", () => DeletePlaylist(playlist), danger: true));
         menu.IsOpen = true;
     }
 
     private void NewPlaylist_OnClick(object sender, RoutedEventArgs e)
     {
-        var name = AppDialogWindow.Prompt(this, "New playlist", "Give the playlist a name.", string.Empty, "Create",
+        var name = AppDialogWindow.Prompt(this, LocalizationService.T("dialog.newPlaylist.title"),
+            LocalizationService.T("dialog.newPlaylist.message"), string.Empty, LocalizationService.T("common.create"),
             text => ValidatePlaylistName(text, null, Enumerable.Empty<string>()));
         if (name is null) return;
         var playlist = new Playlist { Name = name };
         _playlists.Add(playlist);
         SaveLibrary();
         if (_page != AppPage.Playlists) ShowPage(AppPage.Playlists); else RefreshPlaylistsView();
-        StatusText.Text = $"Created playlist “{name}”";
+        SetStatus("status.playlistCreated", name);
     }
 
     private void PlaylistRename_OnClick(object sender, RoutedEventArgs e)
@@ -589,33 +603,35 @@ public partial class MainWindow
 
     private void RenamePlaylist(Playlist playlist)
     {
-        var name = AppDialogWindow.Prompt(this, "Rename playlist", "Enter a new name for this playlist.", playlist.Name, "Rename",
+        var name = AppDialogWindow.Prompt(this, LocalizationService.T("dialog.renamePlaylist.title"),
+            LocalizationService.T("dialog.renamePlaylist.message"), playlist.Name, LocalizationService.T("common.rename"),
             text => ValidatePlaylistName(text, playlist, Enumerable.Empty<string>()));
         if (name is null || name == playlist.Name) return;
         playlist.Name = name;
         SaveLibrary();
         if (_page == AppPage.Playlists) RefreshPlaylistsView();
-        StatusText.Text = $"Renamed playlist to “{name}”";
+        SetStatus("status.playlistRenamed", name);
     }
 
     private void DeletePlaylist(Playlist playlist)
     {
-        var message = $"“{playlist.Name}” will be deleted. The wallpapers in it stay in your library.";
-        if (!AppDialogWindow.Confirm(this, "Delete playlist?", message, "Delete")) return;
+        var message = LocalizationService.F("dialog.deletePlaylist.message", playlist.Name);
+        if (!AppDialogWindow.Confirm(this, LocalizationService.T("dialog.deletePlaylist.title"), message,
+            LocalizationService.T("common.delete"))) return;
         _playlists.Remove(playlist);
         if (ReferenceEquals(_openPlaylist, playlist)) _openPlaylist = null;
         SaveLibrary();
         if (_page == AppPage.Playlists) RefreshPlaylistsView();
-        StatusText.Text = $"Deleted playlist “{playlist.Name}”";
+        SetStatus("status.playlistDeleted", playlist.Name);
     }
 
     /// <summary>Returns an error message, or null when the name is acceptable.</summary>
     private string? ValidatePlaylistName(string name, Playlist? ignore, IEnumerable<string> pendingNames)
     {
-        if (name.Length > 60) return "Use at most 60 characters.";
+        if (name.Length > 60) return LocalizationService.T("dialog.validation.tooLong");
         var taken = _playlists.Where(p => !ReferenceEquals(p, ignore)).Select(p => p.Name).Concat(pendingNames);
         return taken.Any(existing => string.Equals(existing, name, StringComparison.OrdinalIgnoreCase))
-            ? "A playlist with this name already exists."
+            ? LocalizationService.T("dialog.validation.duplicate")
             : null;
     }
 }

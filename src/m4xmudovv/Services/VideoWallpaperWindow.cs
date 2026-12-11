@@ -72,7 +72,7 @@ internal sealed class VideoWallpaperWindow : Window
         _player.EndReached += Player_OnEnded;
 
         Loaded += (_, _) => StartNativePlayback();
-        Closed += (_, _) => _ready.TrySetResult("the wallpaper window was closed before the video opened");
+        Closed += (_, _) => _ready.TrySetResult(LocalizationService.T("video.windowClosed"));
     }
 
     public MonitorInfo Monitor => _monitor;
@@ -164,7 +164,7 @@ internal sealed class VideoWallpaperWindow : Window
         var attachError = AttachToDesktop();
         if (attachError is not null)
         {
-            _ready.TrySetResult("could not attach to the desktop layer: " + attachError);
+            _ready.TrySetResult(LocalizationService.F("attach.failed", attachError));
             return;
         }
 
@@ -174,7 +174,7 @@ internal sealed class VideoWallpaperWindow : Window
             ApplyVideoFit();
             _media = CreateLoopingMedia();
             if (!_player.Play(_media))
-                _ready.TrySetResult("LibVLC rejected the video file");
+                _ready.TrySetResult(LocalizationService.T("video.rejectedFile"));
             else
             {
                 // Do not wait for the asynchronous Playing callback here; the host performs a
@@ -198,7 +198,7 @@ internal sealed class VideoWallpaperWindow : Window
 
     private void Player_OnError(object? sender, EventArgs e)
     {
-        var message = $"LibVLC could not decode this video or create its video output (state={_player.State}, time={_player.Time}ms, length={_player.Length}ms)";
+        var message = LocalizationService.F("video.decodeFailed", _player.State, _player.Time, _player.Length);
         AppLog.Error($"[{_monitor.Id}] {message}");
         _ready.TrySetResult(message);
     }
@@ -285,7 +285,7 @@ internal sealed class VideoWallpaperWindow : Window
 
     private string? AttachToDesktop()
     {
-        if (_hwnd == IntPtr.Zero) return "the wallpaper window has no native handle";
+        if (_hwnd == IntPtr.Zero) return LocalizationService.T("attach.noHandle");
         AppLog.Info($"[{_monitor.Id}] before attach: {NativeMethods.DescribeWindow(_hwnd)}");
 
         var style = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_STYLE).ToInt64();
@@ -313,7 +313,7 @@ internal sealed class VideoWallpaperWindow : Window
                 return null;
             }
             AppLog.Warn($"[{_monitor.Id}] attach via {target.Name} failed: {error}");
-            errors.Add($"{target.Name}: {error}");
+            errors.Add(LocalizationService.F("attach.join", target.Name, error));
         }
         return string.Join("; ", errors);
     }
@@ -324,22 +324,22 @@ internal sealed class VideoWallpaperWindow : Window
         var parentError = Marshal.GetLastWin32Error();
         var actualParent = NativeMethods.GetParent(_hwnd);
         if (actualParent != target.Parent)
-            return $"SetParent did not take effect (parent is 0x{actualParent.ToInt64():X}, Win32 error {parentError})";
+            return LocalizationService.F("attach.setParentDetail", actualParent.ToInt64().ToString("X"), parentError);
 
         if (!NativeMethods.IsWindowVisible(target.Parent)) NativeMethods.ShowWindow(target.Parent, NativeMethods.SW_SHOWNA);
         var origin = new NativeMethods.POINT { X = _monitor.Left, Y = _monitor.Top };
         if (!NativeMethods.ScreenToClient(target.Parent, ref origin))
-            return $"ScreenToClient failed (Win32 error {Marshal.GetLastWin32Error()})";
+            return LocalizationService.F("attach.screenToClient", Marshal.GetLastWin32Error());
 
         var flags = NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_FRAMECHANGED | NativeMethods.SWP_SHOWWINDOW;
         if (target.InsertAfter == IntPtr.Zero) flags |= NativeMethods.SWP_NOZORDER;
         if (!NativeMethods.SetWindowPos(_hwnd, target.InsertAfter, origin.X, origin.Y, _monitor.Width, _monitor.Height, flags))
-            return $"SetWindowPos failed (Win32 error {Marshal.GetLastWin32Error()})";
+            return LocalizationService.F("attach.setWindowPos", Marshal.GetLastWin32Error());
 
         if (!NativeMethods.IsWindowVisible(_hwnd) || !NativeMethods.GetWindowRect(_hwnd, out var rect))
-            return "the window is not visible after attaching";
+            return LocalizationService.T("attach.notVisible");
         if (Math.Abs((rect.Right - rect.Left) - _monitor.Width) > 2 || Math.Abs((rect.Bottom - rect.Top) - _monitor.Height) > 2)
-            return $"the window is {rect.Right - rect.Left}x{rect.Bottom - rect.Top} but the monitor is {_monitor.Width}x{_monitor.Height}";
+            return LocalizationService.F("attach.size", rect.Right - rect.Left, rect.Bottom - rect.Top, _monitor.Width, _monitor.Height);
         return null;
     }
 }

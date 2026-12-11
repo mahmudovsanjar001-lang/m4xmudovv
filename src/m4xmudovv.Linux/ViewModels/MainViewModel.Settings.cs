@@ -9,7 +9,7 @@ namespace m4xmudovv.Linux.ViewModels;
 
 /// <summary>
 /// Settings surface of the Linux shell. The same settings.json is used as on Windows, but options that
-/// have no Linux implementation (lock screen, glass, gaming mode, desktop sound) are not offered here.
+/// have no Linux implementation (lock screen, gaming mode, desktop sound) are not offered here.
 /// </summary>
 public sealed partial class MainViewModel
 {

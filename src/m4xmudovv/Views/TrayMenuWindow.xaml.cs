@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using m4xmudovv.Services;
 
 namespace m4xmudovv.Views;
 
@@ -16,17 +17,25 @@ public partial class TrayMenuWindow : Window
     private readonly Action _open;
     private readonly Action _settings;
     private readonly Action _exit;
+    private readonly string _statusKey;
     private bool _closing;
 
-    public TrayMenuWindow(Action open, Action settings, Action exit, string statusText)
+    public TrayMenuWindow(Action open, Action settings, Action exit, string statusKey, string statusText)
     {
         InitializeComponent();
         _open = open;
         _settings = settings;
         _exit = exit;
+        _statusKey = statusKey;
         StatusLine.Text = statusText;
         Deactivated += (_, _) => CloseMenu();
         KeyDown += (_, e) => { if (e.Key == Key.Escape) CloseMenu(); };
+    }
+
+    /// <summary>Re-renders the status line after the UI language changed.</summary>
+    public void ApplyLanguage()
+    {
+        if (StatusLine is not null) StatusLine.Text = LocalizationService.T(_statusKey);
     }
 
     /// <summary>True right after a menu closed: the same click that closed it must not immediately reopen it.</summary>

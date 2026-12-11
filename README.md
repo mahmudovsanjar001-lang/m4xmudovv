@@ -2,6 +2,18 @@
 
 A clean Windows 10/11 x64 WPF live wallpaper application with a separate Linux desktop shell built on Avalonia and the shared `m4xmudovv.Core`, built from scratch without Lively Wallpaper source code.
 
+## v3.3.6 update
+
+Full three-language UI, first-run defaults and an Intel-friendly performance pass.
+
+- **ENG / UZB / RUSS everywhere on Windows:** every page, dialog, tray menu, status line and error message comes from one shared catalog (`Localization/strings.json`). Changing the language in Settings updates the whole UI instantly, with no restart, and the choice is saved. The separate Linux shell keeps its English interface.
+- **Glass Effect fully removed:** the last leftover settings row and service references are gone; the application is a wallpaper manager only.
+- **Lower CPU/GPU while away:** a locked Windows session now pauses video-wallpaper decoding instead of rendering an invisible screen, and it resumes automatically on unlock.
+- **Fewer WebView2 processes:** all monitors' HTML wallpapers share one WebView2 environment (one browser process), which is released when the wallpaper is stopped.
+- **Safe defaults on a fresh install:** Start minimized to tray, Minimize to tray on close, Remember window bounds, Restore previous state and Snow effect are enabled once, on first launch only. An existing `settings.json` is loaded untouched. "Apply to lock screen" stays off because it changes the sign-in screen and needs an administrator helper.
+- **Polished window chrome:** the title-bar buttons now have localized tooltips and accessibility names, and Maximize turns into Restore with the matching glyph.
+- **Lock-screen limitation:** Windows only allows lock-screen wallpaper through its lock-screen API or an administrator override. Where the edition does not expose it, the app reports the limitation instead of claiming success; static desktop wallpapers are unaffected.
+
 ## v3.3.5 update
 
 Performance and responsiveness pass; no UI or behaviour changes.

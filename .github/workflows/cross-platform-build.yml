@@ -33,6 +33,9 @@ jobs:
       - name: Run Linux shell structure tests
         run: python3 tests/linux_shell_tests.py
 
+      - name: Localization and first-run tests
+        run: python3 tests/localization_tests.py
+
       - name: Build
         run: dotnet build src/m4xmudovv/m4xmudovv.csproj -c Release
 
